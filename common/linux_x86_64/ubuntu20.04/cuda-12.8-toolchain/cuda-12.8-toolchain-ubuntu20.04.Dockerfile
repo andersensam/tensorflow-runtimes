@@ -18,7 +18,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # Enable the CUDA repository and install the required libraries for building TensorFlow
 RUN apt-get update && apt-get install -y curl && \
-    curl -o cuda-keyring_1.1-1_all.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2004/x86_64/cuda-keyring_1.1-1_all.deb && \
+    curl -L -o cuda-keyring_1.1-1_all.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2004/x86_64/cuda-keyring_1.1-1_all.deb && \
     dpkg -i cuda-keyring_1.1-1_all.deb && \
     apt-get update && apt-get install -y cuda-libraries-dev-12-8 libcudnn9-dev-cuda-12 libnccl-dev ibverbs-utils \
          patchelf wget curl llvm build-essential git \
@@ -40,7 +40,7 @@ RUN /opt/venv/bin/python3.12 -m pip install --upgrade pip uv && \
     uv cache clean
 
 # Install Bazelisk (Bazel wrapper)
-RUN curl -o /usr/local/bin/bazel https://github.com/bazelbuild/bazelisk/releases/download/v1.29.0/bazelisk-linux-amd64 && \
+RUN curl -L -o /usr/local/bin/bazel https://github.com/bazelbuild/bazelisk/releases/download/v1.29.0/bazelisk-linux-amd64 && \
     chmod +x /usr/local/bin/bazel && \
     /usr/local/bin/bazel version
 

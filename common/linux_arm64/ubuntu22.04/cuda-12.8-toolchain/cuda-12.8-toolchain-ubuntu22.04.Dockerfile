@@ -15,7 +15,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Download LLVM 20.1.7 and extract to /opt/vllm
 RUN apt-get update && \
     apt-get install -y curl xz-utils && \
-    curl -o LLVM-20.1.7.tar.xz https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.7/LLVM-20.1.7-Linux-ARM64.tar.xz && \
+    curl -L -o LLVM-20.1.7.tar.xz https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.7/LLVM-20.1.7-Linux-ARM64.tar.xz && \
     tar -xvf LLVM-20.1.7.tar.xz && \
     mkdir -p /opt/llvm && \
     mv LLVM-20.1.7-Linux-ARM64/* /opt/llvm/ && \
@@ -25,7 +25,7 @@ RUN apt-get update && \
 
 # Enable the CUDA repository and install the required libraries for building TensorFlow
 RUN apt-get update && apt-get install -y curl && \
-    curl -o cuda-keyring_1.1-1_all.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/sbsa/cuda-keyring_1.1-1_all.deb && \
+    curl -L -o cuda-keyring_1.1-1_all.deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/sbsa/cuda-keyring_1.1-1_all.deb && \
     dpkg -i cuda-keyring_1.1-1_all.deb && \
     apt-get update && apt-get install -y cuda-libraries-dev-12-8 libcudnn9-dev-cuda-12 libnccl-dev ibverbs-utils \
          patchelf wget curl llvm build-essential git \
@@ -47,7 +47,7 @@ RUN /opt/venv/bin/python3.12 -m pip install --upgrade pip uv && \
     uv cache clean
 
 # Install Bazelisk (Bazel wrapper)
-RUN curl -o /usr/local/bin/bazel https://github.com/bazelbuild/bazelisk/releases/download/v1.29.0/bazelisk-linux-arm64 && \
+RUN curl -L -o /usr/local/bin/bazel https://github.com/bazelbuild/bazelisk/releases/download/v1.29.0/bazelisk-linux-arm64 && \
     chmod +x /usr/local/bin/bazel && \
     /usr/local/bin/bazel version
 
