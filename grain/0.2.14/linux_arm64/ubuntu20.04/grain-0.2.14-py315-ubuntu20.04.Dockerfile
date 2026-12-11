@@ -1,0 +1,116 @@
+# syntax=docker/dockerfile:1
+
+ARG TARGET=grain
+ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04-arm64
+
+FROM --platform=linux/arm64 ${BASE_IMAGE} AS build
+
+WORKDIR /workspace
+
+# Enable busting the cache and forcing a git refresh and new bazel build
+ARG GIT_BUILD_NUMBER=0
+ARG ARRAY_RECORD_WHEEL_URL=""
+
+# Compile with LLVM 22.1.7
+ENV CC=/opt/llvm/bin/clang CXX=/opt/llvm/bin/clang++
+
+# Clone grain 0.2.14 fork with Python 3.15 Bazel toolchain updates
+RUN git clone --depth 1 --branch 0.2.14 https://github.com/andersensam/grain.git /workspace/grain
+WORKDIR /workspace/grain
+
+# Enable busting the cache and forcing just a new bazel build
+ARG BAZEL_BUILD_NUMBER=0
+
+# Build Grain's C++ pybind11 extension and generated protobuf files with Bazel
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-py315-ubuntu20.04-arm64 \
+    bazel build \
+        //grain/_src/python/experimental/index_shuffle/python:index_shuffle_module \
+        //grain/proto:execution_summary_py_pb2 \
+        -c opt \
+        --incompatible_default_to_explicit_init_py \
+        --enable_platform_specific_config \
+        --@rules_python//python/config_settings:python_version=3.15 \
+        --action_env PYTHON_VERSION=3.15 \
+        --action_env PYTHON_BIN_PATH=/opt/python3.15/bin/python3.15 \
+        --cxxopt=-std=c++17 \
+        --host_cxxopt=-std=c++17 \
+        --cxxopt=-Wno-deprecated-declarations \
+        --host_cxxopt=-Wno-deprecated-declarations \
+        --cxxopt=-Wno-parentheses \
+        --host_cxxopt=-Wno-parentheses \
+        --cxxopt=-Wno-sign-compare \
+        --host_cxxopt=-Wno-sign-compare
+
+# Run C++ and pybind11 unit tests for index_shuffle
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-py315-ubuntu20.04-arm64 \
+    bazel test \
+        //grain/_src/python/experimental/index_shuffle/... \
+        -c opt \
+        --incompatible_default_to_explicit_init_py \
+        --enable_platform_specific_config \
+        --@rules_python//python/config_settings:python_version=3.15 \
+        --action_env PYTHON_VERSION=3.15 \
+        --action_env PYTHON_BIN_PATH=/opt/python3.15/bin/python3.15 \
+        --cxxopt=-std=c++17 \
+        --host_cxxopt=-std=c++17 \
+        --cxxopt=-Wno-deprecated-declarations \
+        --host_cxxopt=-Wno-deprecated-declarations \
+        --cxxopt=-Wno-parentheses \
+        --host_cxxopt=-Wno-parentheses \
+        --cxxopt=-Wno-sign-compare \
+        --host_cxxopt=-Wno-sign-compare \
+        --verbose_failures \
+        --test_output=errors
+
+# Assemble package tree with compiled .so and generated *_pb2.py
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-py315-ubuntu20.04-arm64 \
+    python3.15 <<EOF
+import os
+import shutil
+
+os.makedirs('/workspace/build', exist_ok=True)
+for fname in ('README.md', 'setup.py', 'pyproject.toml', 'LICENSE'):
+    shutil.copy(fname, '/workspace/build/')
+
+def copy_tree(src, dst):
+    for root, dirs, files in os.walk(src):
+        dirs[:] = [d for d in dirs if d != '__pycache__']
+        rel_path = os.path.relpath(root, src)
+        target_dir = dst if rel_path == '.' else os.path.join(dst, rel_path)
+        os.makedirs(target_dir, exist_ok=True)
+        for f in files:
+            shutil.copy2(os.path.join(root, f), os.path.join(target_dir, f))
+
+copy_tree('grain', '/workspace/build/grain')
+
+def copy_built_files(src_dir, dst_dir):
+    for root, dirs, files in os.walk(src_dir):
+        dirs[:] = [d for d in dirs if not d.endswith('.runfiles') and not d.endswith('.venv') and not d.endswith('_obj')]
+        for f in files:
+            if f.endswith('.so') or f.endswith('_pb2.py'):
+                rel_path = os.path.relpath(root, src_dir)
+                target_dir = dst_dir if rel_path == '.' else os.path.join(dst_dir, rel_path)
+                os.makedirs(target_dir, exist_ok=True)
+                shutil.copy2(os.path.join(root, f), os.path.join(target_dir, f))
+
+copy_built_files('bazel-bin/grain', '/workspace/build/grain')
+EOF
+
+# Build, repair, and smoke-test the manylinux_2_31 wheel
+WORKDIR /workspace/build
+RUN uv pip install patchelf auditwheel && \
+    python3.15 setup.py bdist_wheel --python-tag cp315 && \
+    auditwheel repair --plat manylinux_2_31_aarch64 -w repaired_dist dist/*.whl && \
+    /opt/python3.15/bin/python3.15 -m venv /tmp/test_venv && \
+    if [ -n "${ARRAY_RECORD_WHEEL_URL}" ]; then \
+        uv pip install --python /tmp/test_venv/bin/python3.15 "${ARRAY_RECORD_WHEEL_URL}" repaired_dist/*.whl && \
+        (cd /tmp && /tmp/test_venv/bin/python3.15 -c 'import grain; from grain._src.python.experimental.index_shuffle.python import index_shuffle_module; from grain.proto import execution_summary_pb2; assert index_shuffle_module.index_shuffle(0, 10, 42, 0) in range(10); print("SUCCESS: grain", grain.__version__, "verified with array_record on Python 3.15!")'); \
+    else \
+        uv pip install --python /tmp/test_venv/bin/python3.15 absl-py cloudpickle "etils[epath,epy]" numpy "protobuf>=5.28.3" && \
+        uv pip install --python /tmp/test_venv/bin/python3.15 --no-deps repaired_dist/*.whl && \
+        (cd /tmp && /tmp/test_venv/bin/python3.15 -c 'from grain._src.python.experimental.index_shuffle.python import index_shuffle_module; from grain.proto import execution_summary_pb2; assert index_shuffle_module.index_shuffle(0, 10, 42, 0) in range(10); print("SUCCESS: grain 0.2.14 native extension and proto verified on Python 3.15!")'); \
+    fi && \
+    mkdir -p /mnt/export && cp repaired_dist/*.whl /mnt/export/
+
+FROM scratch AS grain
+COPY --from=build /mnt/export /wheels
