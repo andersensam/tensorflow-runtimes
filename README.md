@@ -150,6 +150,41 @@ python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave2-wheels --repos-r
 # 3) Commit and push text (2.21), then build Wave 3 (tensorflow-io, tensorflow-text).
 ```
 
+### Orchestrated Builds (`scripts/build-all.sh`)
+
+To build the stack in dependency order (`python` -> `llvm` -> `cuda` -> deps -> `tensorflow` -> downstream) on a fresh or existing host without rebuilding images that already exist locally, use `scripts/build-all.sh` (or the `x86_64` / `arm64` wrappers):
+
+```shell
+# Preview the exact build plan for a host (defaults: --python 3.15 --cuda 12.9 --ubuntu 20.04)
+./scripts/build-all-arm64.sh --dry-run
+
+# Fresh host: build base toolchains + Wave 1 deps, then export them for upload
+./scripts/build-all-arm64.sh --stage wave1 --git-build-number 20261214 --export
+
+# After publishing Wave 1 wheels & updating lockfile hashes, build through Wave 2 (grain + tensorflow) and export
+./scripts/build-all-arm64.sh --stage wave2 --git-build-number 20261214 --bazel-build-number 1 --export
+
+# Full stack through Wave 3 (tensorflow-io, tensorflow-text, tensorflow-metadata) and export
+./scripts/build-all-arm64.sh --stage all --git-build-number 20261214 --export
+
+# Force rebuild of specific image(s) only (existing images are skipped unless --rebuild or --rebuild-targets is passed)
+./scripts/build-all-x86_64.sh --rebuild-targets tensorflow,tensorflow-text --git-build-number 20261215 --export
+
+# Select an older Python/CUDA/Ubuntu stack when needed (avoids building unrelated versions)
+./scripts/build-all-x86_64.sh --python 3.12 --cuda 12.9 --ubuntu 22.04 --dry-run
+```
+
+`GIT_BUILD_NUMBER`, `BAZEL_BUILD_NUMBER`, `EXTRA_LOCKFILE_HASHES`, and `TF_WHEEL_URL` are automatically forwarded only to Dockerfiles that declare each `ARG`.
+
+Full plain-text build logs (`--progress plain`) are saved per target and summarized under `build-logs/<timestamp>-<arch>-py<ver>-cuda<ver>/` (symlinked at `build-logs/latest`, gitignored; override with `--log-dir <dir>` or disable with `--no-logs`).
+
+> **Avoiding BuildKit's 2 MiB step log cap:** BuildKit's default `dockerd` limit clips any single `RUN` step's log output after 2 MiB before `docker build` receives it. To capture complete untruncated logs on a build host (especially for LLVM / TensorFlow builds), configure `dockerd` once with:
+> ```shell
+> sudo mkdir -p /etc/systemd/system/docker.service.d
+> printf '[Service]\nEnvironment="BUILDKIT_STEP_LOG_MAX_SIZE=-1"\nEnvironment="BUILDKIT_STEP_LOG_MAX_SPEED=-1"\n' | sudo tee /etc/systemd/system/docker.service.d/buildkit-logs.conf
+> sudo systemctl daemon-reload && sudo systemctl restart docker
+> ```
+
 ### Exporting Built Wheels
 
 Collect `/wheels/*.whl` from all locally built Python 3.15 package images into a single `wheels-scratch:ubuntu20.04-py3.15[-arm64]` scratch image and a runnable `export` image (`ubuntu:20.04` + `/wheels`):

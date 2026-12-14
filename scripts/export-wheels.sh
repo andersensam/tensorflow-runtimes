@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Collect built Python 3.15 wheel artifacts from local package Docker images
-# into a single scratch stage ("wheels") and a runnable "export" image
-# (ubuntu:20.04 + /wheels) so you can run:
+# Collect built wheel artifacts from local package Docker images into a single
+# pure scratch stage ("wheels") and a runnable "export" image (ubuntu + /wheels)
+# so you can run:
 #
 #   docker run --rm -v "$(pwd)/wheels:/mnt" -it export /bin/bash
 #
@@ -10,33 +10,57 @@
 #   scripts/export-wheels.sh --arch arm64  [options]
 #
 # Options:
-#   --arch <x86_64|arm64>     Target architecture (required)
-#   --wave <1|2|3|all>        Which wave of package images to inspect (default: all)
-#   --tag <name[:tag]>        Runnable export image tag (default: export)
-#   --scratch-tag <name[:tag]> Pure scratch image tag (default: wheels-scratch:ubuntu20.04-py3.15[-arm64])
-#   --base-image <image>      Base image for runnable export stage (default: ubuntu:20.04)
-#   --output <dir>            Also export /wheels directly to a host directory via BuildKit
-#   --strict                  Fail if any expected image in the selected wave(s) is missing
-#   -h, --help                Show this help message
+#   --arch <x86_64|arm64>       Target architecture (default: host arch)
+#   --python <3.15|3.12>        Python version stack (default: 3.15)
+#   --cuda <12.9|12.8>          CUDA toolchain version (default: 12.9)
+#   --ubuntu <20.04|22.04>      Ubuntu base version (default: 20.04)
+#   --tf-version <2.21|2.19>    TensorFlow series for py3.12 (default: 2.21)
+#   --wave <1|2|3|all>          Which wave of package images to inspect (default: all)
+#   --tag <name[:tag]>          Runnable export image tag (default: export)
+#   --scratch-tag <name[:tag]>  Pure scratch image tag (default: auto-derived)
+#   --base-image <image>        Base image for runnable export stage (default: ubuntu:<ubuntu>)
+#   --output <dir>              Also export /wheels directly to a host directory via BuildKit
+#   --strict                    Fail if any expected image in the selected wave(s) is missing
+#   -h, --help                  Show this help message
 
 set -euo pipefail
 
 ARCH=""
+PYTHON_VERSION="3.15"
+CUDA_VERSION="12.9"
+UBUNTU_VERSION="20.04"
+TF_VERSION="2.21"
 WAVE="all"
 EXPORT_TAG="export"
 SCRATCH_TAG=""
-BASE_IMAGE="ubuntu:20.04"
+BASE_IMAGE=""
 OUTPUT_DIR=""
 STRICT=0
 
 usage() {
-  sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --arch)
       ARCH="${2:-}"
+      shift 2
+      ;;
+    --python)
+      PYTHON_VERSION="${2:-}"
+      shift 2
+      ;;
+    --cuda)
+      CUDA_VERSION="${2:-}"
+      shift 2
+      ;;
+    --ubuntu)
+      UBUNTU_VERSION="${2:-}"
+      shift 2
+      ;;
+    --tf-version)
+      TF_VERSION="${2:-}"
       shift 2
       ;;
     --wave)
@@ -75,6 +99,17 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ -z "${ARCH}" ]]; then
+  case "$(uname -m)" in
+    x86_64|amd64) ARCH="x86_64" ;;
+    aarch64|arm64) ARCH="arm64" ;;
+    *)
+      echo "Error: unsupported host architecture '$(uname -m)'; specify --arch x86_64|arm64" >&2
+      exit 1
+      ;;
+  esac
+fi
+
 case "${ARCH}" in
   x86_64)
     EXTRA_TAG=""
@@ -90,27 +125,81 @@ case "${ARCH}" in
     ;;
 esac
 
-if [[ -z "${SCRATCH_TAG}" ]]; then
-  SCRATCH_TAG="wheels-scratch:ubuntu20.04-py3.15${EXTRA_TAG}"
-fi
-ARCH_EXPORT_TAG="export:ubuntu20.04-py3.15${EXTRA_TAG}"
+case "${UBUNTU_VERSION}" in
+  20.04|22.04) ;;
+  *)
+    echo "Error: --ubuntu must be '20.04' or '22.04' (got '${UBUNTU_VERSION}')" >&2
+    exit 1
+    ;;
+esac
 
-WAVE1_IMAGES=(
-  "h5py:3.16.0-ubuntu20.04-py3.15${EXTRA_TAG}"
-  "dm-tree:0.1.10-ubuntu20.04-py3.15${EXTRA_TAG}"
-  "blosc:1.11.4-ubuntu20.04-py3.15${EXTRA_TAG}"
-  "editdistance:0.8.1-ubuntu20.04-py3.15${EXTRA_TAG}"
-  "array-record:0.10.0-ubuntu20.04-py3.15${EXTRA_TAG}"
-)
-WAVE2_IMAGES=(
-  "grain:0.2.14-ubuntu20.04-py3.15${EXTRA_TAG}"
-  "tensorflow:r2.21.0.3-ubuntu20.04-py3.15${EXTRA_TAG}"
-)
-WAVE3_IMAGES=(
-  "tensorflow-io:0.37.4-ubuntu20.04-py3.15${EXTRA_TAG}"
-  "tensorflow-text:r2.21-ubuntu20.04-py3.15${EXTRA_TAG}"
-  "tensorflow-metadata:1.19.0.1-ubuntu20.04-py3.15${EXTRA_TAG}"
-)
+if [[ -z "${BASE_IMAGE}" ]]; then
+  BASE_IMAGE="ubuntu:${UBUNTU_VERSION}"
+fi
+
+WAVE1_IMAGES=()
+WAVE2_IMAGES=()
+WAVE3_IMAGES=()
+
+case "${PYTHON_VERSION}" in
+  3.15)
+    if [[ "${UBUNTU_VERSION}" != "20.04" || "${CUDA_VERSION}" != "12.9" ]]; then
+      echo "Error: Python 3.15 runtimes only target ubuntu 20.04 + cuda 12.9." >&2
+      exit 1
+    fi
+    TAG_SUFFIX="ubuntu20.04-py3.15${EXTRA_TAG}"
+    WAVE1_IMAGES=(
+      "h5py:3.16.0-${TAG_SUFFIX}"
+      "dm-tree:0.1.10-${TAG_SUFFIX}"
+      "blosc:1.11.4-${TAG_SUFFIX}"
+      "editdistance:0.8.1-${TAG_SUFFIX}"
+      "array-record:0.10.0-${TAG_SUFFIX}"
+    )
+    WAVE2_IMAGES=(
+      "grain:0.2.14-${TAG_SUFFIX}"
+      "tensorflow:r2.21.0.3-${TAG_SUFFIX}"
+    )
+    WAVE3_IMAGES=(
+      "tensorflow-io:0.37.4-${TAG_SUFFIX}"
+      "tensorflow-text:r2.21-${TAG_SUFFIX}"
+      "tensorflow-metadata:1.19.0.1-${TAG_SUFFIX}"
+    )
+    ;;
+  3.12)
+    TAG_SUFFIX="ubuntu${UBUNTU_VERSION}${EXTRA_TAG}"
+    if [[ "${CUDA_VERSION}" == "12.9" ]]; then
+      WAVE1_IMAGES=("array-record:0.8.4.1-${TAG_SUFFIX}")
+      if [[ "${TF_VERSION}" == "2.19" ]]; then
+        WAVE2_IMAGES=("tensorflow:r2.19.1.4-${TAG_SUFFIX}")
+      else
+        WAVE2_IMAGES=("tensorflow:r2.21.0.3-${TAG_SUFFIX}")
+      fi
+    elif [[ "${CUDA_VERSION}" == "12.8" ]]; then
+      if [[ "${TF_VERSION}" == "2.19" ]]; then
+        WAVE2_IMAGES=("tensorflow:r2.19.1.3-${TAG_SUFFIX}")
+        WAVE3_IMAGES=("tensorflow-io:0.37.3-${TAG_SUFFIX}")
+      else
+        WAVE3_IMAGES=(
+          "tensorflow-io:0.37.4-${TAG_SUFFIX}"
+          "tensorflow-text:r2.21-${TAG_SUFFIX}"
+          "tensorflow-metadata:1.19.0.1-${TAG_SUFFIX}"
+        )
+      fi
+    else
+      echo "Error: --cuda must be '12.9' or '12.8' (got '${CUDA_VERSION}')" >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "Error: --python must be '3.15' or '3.12' (got '${PYTHON_VERSION}')" >&2
+    exit 1
+    ;;
+esac
+
+if [[ -z "${SCRATCH_TAG}" ]]; then
+  SCRATCH_TAG="wheels-scratch:${TAG_SUFFIX}"
+fi
+ARCH_EXPORT_TAG="export:${TAG_SUFFIX}"
 
 CANDIDATES=()
 case "${WAVE}" in
@@ -142,7 +231,7 @@ for img in "${CANDIDATES[@]}"; do
   fi
 done
 
-echo "=== Wheel Export (${ARCH}, wave=${WAVE}) ==="
+echo "=== Wheel Export (arch=${ARCH}, python=${PYTHON_VERSION}, cuda=${CUDA_VERSION}, ubuntu=${UBUNTU_VERSION}, wave=${WAVE}) ==="
 echo "Included images (${#FOUND_IMAGES[@]}/${#CANDIDATES[@]}):"
 for img in "${FOUND_IMAGES[@]}"; do
   echo "  + ${img}"
@@ -160,7 +249,7 @@ if [[ ${#MISSING_IMAGES[@]} -gt 0 ]]; then
 fi
 
 if [[ ${#FOUND_IMAGES[@]} -eq 0 ]]; then
-  echo "Error: no built wheel images found locally for arch '${ARCH}' (wave=${WAVE})." >&2
+  echo "Error: no built wheel images found locally for arch '${ARCH}' (python=${PYTHON_VERSION}, cuda=${CUDA_VERSION}, wave=${WAVE})." >&2
   exit 1
 fi
 
