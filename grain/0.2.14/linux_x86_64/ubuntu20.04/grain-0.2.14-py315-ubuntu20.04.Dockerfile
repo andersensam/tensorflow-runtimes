@@ -20,6 +20,39 @@ WORKDIR /workspace/grain
 
 # Enable busting the cache and forcing just a new bazel build
 ARG BAZEL_BUILD_NUMBER=0
+# Optional comma-separated "pkg==ver:sha256" entries to append to the lockfile
+# before building (useful when bootstrapping a new arch before pushing lockfile updates)
+ARG EXTRA_LOCKFILE_HASHES=""
+RUN python3.15 - "${EXTRA_LOCKFILE_HASHES}" test_requirements_lock_3_15.txt <<'PYEOF'
+import re, sys
+entries, path = sys.argv[1], sys.argv[2]
+if not entries.strip():
+    sys.exit(0)
+lines = open(path).read().splitlines(True)
+for item in (x.strip() for x in entries.split(",") if x.strip()):
+    spec, sha = item.split(":", 1)
+    pkg, ver = spec.split("==", 1)
+    pkg_norm = re.sub(r"[-_.]+", "-", pkg).lower()
+    hash_str = f"--hash=sha256:{sha.removeprefix('sha256:')}"
+    i = 0
+    while i < len(lines):
+        m = re.match(r"^([A-Za-z0-9._-]+)==([^\s\\]+)", lines[i])
+        if m and re.sub(r"[-_.]+", "-", m.group(1)).lower() == pkg_norm and m.group(2) == ver:
+            j = i + 1
+            hashes = []
+            while j < len(lines) and re.match(r"^\s+--hash=", lines[j]):
+                hashes.append(lines[j].strip().rstrip("\\").strip())
+                j += 1
+            if hash_str not in hashes:
+                hashes = sorted(set(hashes + [hash_str]))
+                if not lines[i].rstrip().endswith("\\"):
+                    lines[i] = lines[i].rstrip() + " \\\n"
+                new_h = [f"    {h} \\\n" if k < len(hashes) - 1 else f"    {h}\n" for k, h in enumerate(hashes)]
+                lines[i + 1:j] = new_h
+            break
+        i += 1
+open(path, "w").writelines(lines)
+PYEOF
 
 # Build Grain's C++ pybind11 extension and generated protobuf files with Bazel
 RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-py315-ubuntu20.04-x86_64 \

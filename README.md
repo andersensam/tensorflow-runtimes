@@ -95,7 +95,7 @@ docker build ${PLATFORM_FLAG} . -f llvm-22.1.7-py315-ubuntu20.04.Dockerfile -t l
 cd ../cuda-12.9-toolchain-py315
 docker build ${PLATFORM_FLAG} . -f cuda-12.9-toolchain-py315-ubuntu20.04.Dockerfile -t cuda-12.9-toolchain:py315-ubuntu20.04${EXTRA_TAG}
 
-# 4. Build missing PyPI cp315 dependency wheels (h5py, dm-tree, blosc, array-record, grain)
+# 4. Wave 1: Build independent cp315 dependency wheels (h5py, dm-tree, blosc, editdistance, array-record)
 cd ../../../../h5py/3.16.0/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f h5py-3.16.0-py315-ubuntu20.04.Dockerfile -t h5py:3.16.0-py315-ubuntu20.04${EXTRA_TAG}
 
@@ -105,15 +105,49 @@ docker build ${PLATFORM_FLAG} . -f dm-tree-0.1.10-py315-ubuntu20.04.Dockerfile -
 cd ../../../../blosc/1.11.4/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f blosc-1.11.4-py315-ubuntu20.04.Dockerfile -t blosc:1.11.4-py315-ubuntu20.04${EXTRA_TAG}
 
+cd ../../../../editdistance/0.8.1/linux_${ARCH}/ubuntu20.04
+docker build ${PLATFORM_FLAG} . -f editdistance-0.8.1-py315-ubuntu20.04.Dockerfile -t editdistance:0.8.1-py315-ubuntu20.04${EXTRA_TAG}
+
 cd ../../../../array-record/0.10.0/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f array-record-0.10.0-py315-ubuntu20.04.Dockerfile -t array-record:0.10.0-py315-ubuntu20.04${EXTRA_TAG}
 
+# 5. Wave 2: Publish Wave 1 wheels to wheels.html, update lockfile hashes, then build grain + TensorFlow 2.21
+# (On a new arch such as linux_arm64, append Wave 1 wheel hashes to grain & tensorflow lockfiles first — see below.)
 cd ../../../../grain/0.2.14/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f grain-0.2.14-py315-ubuntu20.04.Dockerfile -t grain:0.2.14-py315-ubuntu20.04${EXTRA_TAG}
 
-# 5. Build TensorFlow 2.21 and downstream packages
 cd ../../../../tensorflow/r2.21/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f tensorflow-r2.21.0.3-py315-ubuntu20.04.Dockerfile -t tensorflow:r2.21.0.3-py315-ubuntu20.04${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261211
+docker build ${PLATFORM_FLAG} . -f tensorflow-r2.21.0.3-py315-ubuntu20.04.Dockerfile -t tensorflow:r2.21.0.3-py315-ubuntu20.04${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
+
+# 6. Wave 3: Publish TensorFlow wheel to wheels.html & GitHub release 2.21.0.3, update text lockfile hashes, then build tensorflow-io + tensorflow-text
+cd ../../../../tensorflow-io/0.37.4/linux_${ARCH}/ubuntu20.04
+docker build ${PLATFORM_FLAG} . -f tensorflow-io-0.37.4-py315-ubuntu20.04.Dockerfile -t tensorflow-io:0.37.4-py315-ubuntu20.04${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
+
+cd ../../../../tensorflow-text/r2.21/linux_${ARCH}/ubuntu20.04
+docker build ${PLATFORM_FLAG} . -f tensorflow-text-r2.21-py315-ubuntu20.04.Dockerfile -t tensorflow-text:r2.21-py315-ubuntu20.04${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
 ```
 
-Downstream packages (`tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-py315-ubuntu20.04.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
+### Multi-Arch (`linux_arm64`) Staged Lockfile Hash Updates
+
+When bootstrapping a new architecture (such as `linux_arm64`), Bazel's `pip_parse` requires the new platform's SHA256 hashes for your custom wheels in three lockfiles (`grain/test_requirements_lock_3_15.txt`, `tensorflow/requirements_lock_3_15.txt`, and `text/oss_scripts/pip_package/requirements_lock_3_15.txt`).
+
+Use `scripts/add_wheel_hashes.py` between waves to update all three lockfiles cleanly:
+
+```shell
+# After Wave 1 (h5py, dm-tree, blosc, editdistance, array-record):
+# 1) Upload Wave 1 wheels to gs://axlearn-wheels/ and refresh wheels.html
+# 2) Append their SHA256 hashes to grain, tensorflow, and text lockfiles:
+python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave1-wheels --repos-root /path/to/repos
+# 3) Commit and push grain (0.2.14) and tensorflow (r2.21), then build Wave 2 (grain, tensorflow).
+#    (Alternatively, for a one-off build before pushing, pass:
+#     --build-arg EXTRA_LOCKFILE_HASHES="$(python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave1-wheels --print-build-arg)")
+
+# After Wave 2 (grain, tensorflow):
+# 1) Upload grain + tensorflow wheels to gs://axlearn-wheels/ (wheels.html)
+#    and attach the tensorflow wheel to GitHub release andersensam/tensorflow tag 2.21.0.3
+# 2) Append the tensorflow wheel SHA256 hash to text's lockfile:
+python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave2-wheels --repos-root /path/to/repos
+# 3) Commit and push text (2.21), then build Wave 3 (tensorflow-io, tensorflow-text).
+```
+
+Downstream packages (`editdistance/0.8.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-py315-ubuntu20.04.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.

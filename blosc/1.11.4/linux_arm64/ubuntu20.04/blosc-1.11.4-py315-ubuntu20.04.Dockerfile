@@ -24,7 +24,8 @@ RUN git clone --recurse-submodules --depth 1 --branch "${GIT_BRANCH}" "${GIT_REP
 WORKDIR /workspace/python-blosc
 
 # Build and repair the manylinux_2_31 wheel, then smoke-test in a clean venv
-RUN python3.15 -m pip wheel --no-build-isolation --no-deps -w dist . && \
+RUN DISABLE_BLOSC_SSE2=1 DISABLE_BLOSC_AVX2=1 \
+        python3.15 -m pip wheel --no-build-isolation --no-deps -w dist . && \
     auditwheel repair --plat manylinux_2_31_aarch64 -w repaired_dist dist/*.whl && \
     /opt/python3.15/bin/python3.15 -m venv /tmp/test_venv && \
     /tmp/test_venv/bin/pip install repaired_dist/*.whl && \

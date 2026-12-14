@@ -19,7 +19,6 @@ build:macos --copt=-Wno-error=unknown-warning-option
 build:macos --define=grpc_no_ares=true
 build:windows --copt="/Zc:preprocessor"
 build:windows --copt="/std:c++17"
-build:optimization --copt=-msse4.2
 build:optimization --compilation_mode=opt
 build:linux_ci --crosstool_top=//third_party/toolchains/gcc7_manylinux2010:toolchain
 build:linux_ci_gpu --crosstool_top=//third_party/toolchains/gcc7_manylinux2010-nvcc-cuda10.1:toolchain
@@ -30,3 +29,4 @@ build --test_output=errors
 build --experimental_ui_max_stdouterr_bytes=-1
 build:cache --remote_cache=https://storage.googleapis.com/tensorflow-sigs-io
 build:cache --remote_upload_local_results=false
+build --linkopt=-Wl,-z,max-page-size=65536
