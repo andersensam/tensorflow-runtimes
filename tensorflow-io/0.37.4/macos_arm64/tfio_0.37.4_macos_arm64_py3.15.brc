@@ -1,0 +1,20 @@
+build --copt="-fvisibility=hidden"
+build --copt="-D_GLIBCXX_USE_CXX11_ABI=1"
+build --copt="-DEIGEN_MAX_ALIGN_BYTES=64"
+build --repo_env HERMETIC_PYTHON_VERSION=3.15
+build --cxxopt="-std=c++17"
+build --host_cxxopt="-std=c++17"
+build --experimental_repo_remote_exec
+build --enable_platform_specific_config
+build:macos --copt="-DGRPC_BAZEL_BUILD"
+build:macos --copt="-D_LIBCPP_ENABLE_CXX17_REMOVED_UNARY_BINARY_FUNCTION"
+build:macos --copt="-Wunguarded-availability"
+build:macos --copt="-Wno-error=unused-but-set-variable"
+build:macos --copt="-Wno-error=unknown-warning-option"
+build:macos --copt="-Wno-error"
+build:macos --define=grpc_no_ares=true
+build:macos --linkopt=-Wl,-undefined,dynamic_lookup
+build:macos --host_linkopt=-Wl,-undefined,dynamic_lookup
+build --verbose_failures
+build --test_output=errors
+build --experimental_ui_max_stdouterr_bytes=-1

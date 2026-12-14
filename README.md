@@ -204,3 +204,32 @@ docker run --rm -v "$(pwd)/wheels:/mnt" -it export /bin/bash
 ```
 
 Downstream packages (`editdistance/0.8.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
+
+## Python 3.15 `macos_arm64` Builds (Ephemeral Tart VM)
+
+To build reproducible `macosx_12_0_arm64` Python 3.15 wheels without host macOS version drift or `/opt/homebrew` contamination, use an ephemeral [Tart](https://github.com/openai/tart) VM on any Apple Silicon Mac (`brew install openai/tools/tart`).
+
+Each run clones a pinned public macOS OCI image (default `ghcr.io/cirruslabs/macos-sequoia-xcode:16.3`), isolates `PATH` and `DEVELOPER_DIR`, installs standalone Python 3.15.3 via `uv` (`python-build-standalone`), repairs and audits every wheel (`delocate-wheel`, `otool -L` Homebrew/local ban, `vtool` `minos <= 12.0`, `codesign --verify`, and a clean-venv smoke test), copies the verified wheels out to `wheels-macos-arm64/`, and destroys the VM on exit.
+
+```shell
+# Preview the macOS build plan
+./scripts/build-macos-tart.sh --dry-run
+
+# Wave 1: build independent cp315 deps (h5py, dm-tree, blosc, editdistance, array-record)
+./scripts/build-macos-tart.sh --stage wave1 --memory 16384
+
+# Upload Wave 1 wheels to gs://axlearn-wheels/ (wheels.html) and update lockfile hashes:
+python3 scripts/add_wheel_hashes.py --wheels-dir ./wheels-macos-arm64 --repos-root /path/to/repos
+
+# Wave 2: build grain + TensorFlow 2.21 (use 32 GB RAM if host allows; reuse Bazel disk cache across VMs)
+./scripts/build-macos-tart.sh --stage wave2 --memory 32768 --disk-size 220 \
+  --bazel-cache-dir "${HOME}/.cache/bazel-macos-py315" --auto-lockfile-hashes
+
+# Wave 3: build tensorflow-io, tensorflow-text, and tensorflow-metadata
+./scripts/build-macos-tart.sh --stage all --memory 32768 --disk-size 220 \
+  --bazel-cache-dir "${HOME}/.cache/bazel-macos-py315" --auto-lockfile-hashes
+```
+
+- Pass `--local` on an already-ephemeral CI macOS runner (such as GitHub Actions `macos-15`) to run the same hermetic scripts without nested virtualization.
+- Optional: bake a reusable local base VM with `uv` + Python 3.15.3 + Bazelisk + `delocate` pre-installed via `common/macos_arm64/tart/macos-sequoia-py3.15.pkr.hcl` and pass `--vm-image macos-sequoia-py3.15`.
+- On headless macOS 15+ hosts accessed over SSH, `Virtualization.framework` requires an unlocked keychain: `security unlock-keychain login.keychain`.
