@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG TARGET=tensorflow-io
-ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04-arm64
+ARG BASE_IMAGE=cuda-12.9-toolchain:ubuntu20.04-py3.15-arm64
 
 # Use the CUDA 12.9 + LLVM 22.1.7 + Python 3.15 runtime image
 FROM --platform=linux/arm64 ${BASE_IMAGE} AS tensorflow-io-build
@@ -29,7 +29,7 @@ WORKDIR /workspace/tensorflow-io
 # Enable busting the cache and forcing just a new bazel build
 ARG BAZEL_BUILD_NUMBER=0
 
-COPY tfio_0.37.4_py315_ubuntu20.04_arm64.brc .bazelrc
+COPY tfio_0.37.4_ubuntu20.04_py3.15_arm64.brc .bazelrc
 # Run the build with all flags we found necessary
 RUN bazel build --noenable_bzlmod --copt="-fPIC" --verbose_failures --spawn_strategy=local \
     --repo_env=HERMETIC_PYTHON_VERSION=3.15 \

@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
 ARG TARGET=array-record
-ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04-arm64
+ARG BASE_IMAGE=cuda-12.9-toolchain:ubuntu20.04-py3.15
 
-FROM --platform=linux/arm64 ${BASE_IMAGE} AS build
+FROM ${BASE_IMAGE} AS build
 
 WORKDIR /workspace
 
@@ -23,7 +23,7 @@ WORKDIR /workspace/array_record
 ARG BAZEL_BUILD_NUMBER=0
 
 # Build the C++ and Python extensions with Bazel
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.10.0-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.10.0-ubuntu20.04-py3.15 \
     bazel build ... \
         -c opt \
         --incompatible_default_to_explicit_init_py \
@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.1
         --host_cxxopt=-Wno-sign-compare
 
 # Run Bazel tests to ensure correctness
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.10.0-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.10.0-ubuntu20.04-py3.15 \
     bazel test ... \
         -c opt \
         --incompatible_default_to_explicit_init_py \
@@ -63,7 +63,7 @@ RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.1
         --test_output=errors
 
 # Reorganize files for setup.py
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.10.0-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.10.0-ubuntu20.04-py3.15 \
     python3.15 <<EOF
 import os
 import shutil
@@ -102,7 +102,7 @@ EOF
 WORKDIR /workspace/build
 RUN uv pip install patchelf auditwheel && \
     python3.15 setup.py bdist_wheel --python-tag cp315 && \
-    auditwheel repair --plat manylinux_2_31_aarch64 -w repaired_dist dist/*.whl && \
+    auditwheel repair --plat manylinux_2_31_x86_64 -w repaired_dist dist/*.whl && \
     /opt/python3.15/bin/python3.15 -m venv /tmp/test_venv && \
     /tmp/test_venv/bin/pip install repaired_dist/*.whl && \
     (cd /tmp && /tmp/test_venv/bin/python3.15 -c 'import tempfile, os; from array_record.python import array_record_module, array_record_data_source; p = os.path.join(tempfile.mkdtemp(), "t.arecord"); w = array_record_module.ArrayRecordWriter(p, "group_size:1"); w.write(b"hello"); w.close(); r = array_record_module.ArrayRecordReader(p); assert r.read() == b"hello"; r.close(); ds = array_record_data_source.ArrayRecordDataSource([p]); assert len(ds) == 1 and ds[0] == b"hello"; print("SUCCESS: array_record 0.10.0 write/read/DataSource verified on Python 3.15!")') && \

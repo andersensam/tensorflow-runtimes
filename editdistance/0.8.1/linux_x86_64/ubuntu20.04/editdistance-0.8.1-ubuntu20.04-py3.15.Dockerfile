@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
 ARG TARGET=editdistance
-ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04-arm64
+ARG BASE_IMAGE=cuda-12.9-toolchain:ubuntu20.04-py3.15
 
-FROM --platform=linux/arm64 ${BASE_IMAGE} AS build
+FROM ${BASE_IMAGE} AS build
 
 WORKDIR /workspace
 
@@ -25,7 +25,7 @@ WORKDIR /workspace/editdistance
 
 # Build and repair the manylinux_2_31 wheel, then smoke-test in a clean venv
 RUN python3.15 -m pip wheel --no-build-isolation --no-deps -w dist . && \
-    auditwheel repair --plat manylinux_2_31_aarch64 -w repaired_dist dist/*.whl && \
+    auditwheel repair --plat manylinux_2_31_x86_64 -w repaired_dist dist/*.whl && \
     /opt/python3.15/bin/python3.15 -m venv /tmp/test_venv && \
     /tmp/test_venv/bin/pip install repaired_dist/*.whl && \
     (cd /tmp && /tmp/test_venv/bin/python3.15 -c "import editdistance; assert editdistance.eval('banana', 'bahama') == 2; assert editdistance.eval(['spam', 'egg'], ['spam', 'ham']) == 1; assert editdistance.distance('kitten', 'sitting') == 3; print('SUCCESS: editdistance 0.8.1 verified on Python 3.15!')") && \

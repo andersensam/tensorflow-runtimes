@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG TARGET=grain
-ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04-arm64
+ARG BASE_IMAGE=cuda-12.9-toolchain:ubuntu20.04-py3.15-arm64
 
 FROM --platform=linux/arm64 ${BASE_IMAGE} AS build
 
@@ -55,7 +55,7 @@ open(path, "w").writelines(lines)
 PYEOF
 
 # Build Grain's C++ pybind11 extension and generated protobuf files with Bazel
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-ubuntu20.04-py3.15-arm64 \
     bazel build \
         //grain/_src/python/experimental/index_shuffle/python:index_shuffle_module \
         //grain/proto:execution_summary_py_pb2 \
@@ -75,7 +75,7 @@ RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-py3
         --host_cxxopt=-Wno-sign-compare
 
 # Run C++ and pybind11 unit tests for index_shuffle
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-ubuntu20.04-py3.15-arm64 \
     bazel test \
         //grain/_src/python/experimental/index_shuffle/... \
         -c opt \
@@ -96,7 +96,7 @@ RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-py3
         --test_output=errors
 
 # Assemble package tree with compiled .so and generated *_pb2.py
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-grain-0.2.14-ubuntu20.04-py3.15-arm64 \
     python3.15 <<EOF
 import os
 import shutil

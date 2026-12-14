@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG TARGET=array-record
-ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04-arm64
+ARG BASE_IMAGE=cuda-12.9-toolchain:ubuntu20.04-py3.15-arm64
 
 FROM --platform=linux/arm64 ${BASE_IMAGE} AS build
 
@@ -11,5 +11,5 @@ RUN git clone --depth 1 --branch 0.10.0 https://github.com/andersensam/array_rec
 WORKDIR /workspace/array_record
 
 # Purge the Bazel cache
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.10.0-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-array-record-0.10.0-ubuntu20.04-py3.15-arm64 \
     bazel clean --expunge

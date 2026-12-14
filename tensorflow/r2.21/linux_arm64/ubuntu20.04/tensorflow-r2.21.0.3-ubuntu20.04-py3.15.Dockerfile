@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 
 ARG TARGET=tensorflow
-ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04-arm64
+ARG BASE_IMAGE=cuda-12.9-toolchain:ubuntu20.04-py3.15-arm64
 
 # Use the CUDA 12.9 + LLVM 22.1.7 + Python 3.15 runtime image
-# (common/linux_arm64/ubuntu20.04/cuda-12.9-toolchain-py315)
+# (common/linux_arm64/ubuntu20.04/cuda-12.9-toolchain)
 FROM --platform=linux/arm64 ${BASE_IMAGE} AS build
 
 WORKDIR /workspace/tensorflow
@@ -55,9 +55,9 @@ open(path, "w").writelines(lines)
 PYEOF
 
 # Copy the CUDA + Python 3.15 config into the image
-COPY tf_r2.21.0.3_py315_ubuntu20.04_arm64.brc .tf_configure.bazelrc
+COPY tf_r2.21.0.3_ubuntu20.04_py3.15_arm64.brc .tf_configure.bazelrc
 ENV HERMETIC_PYTHON_VERSION=3.15
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-ubuntu20.04-py3.15-arm64 \
     bazel build //tensorflow/tools/pip_package:wheel --repo_env=WHEEL_NAME=tensorflow --config=cuda --config=cuda_wheel \
         --copt=-Wno-gnu-offsetof-extensions --copt=-Wno-error --copt=-Wno-c23-extensions --verbose_failures \
         --copt=-Wno-macro-redefined --features=-layering_check --features=-use_header_modules --copt=-DBORINGSSL_PREFIX=TF \
@@ -67,7 +67,7 @@ RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-py315-
         --host_linkopt=--unwindlib=libgcc
 
 # Export the wheels
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-ubuntu20.04-py3.15-arm64 \
     cp /workspace/tensorflow/bazel-bin/tensorflow/tools/pip_package/wheel_house/*.whl /workspace && \
     chmod u+w /workspace/tensorflow-*.whl && \
     wheel tags --platform-tag=manylinux_2_31_aarch64 --remove /workspace/tensorflow-*.whl && \

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG TARGET=tensorflow-metadata
-ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04-arm64
+ARG BASE_IMAGE=cuda-12.9-toolchain:ubuntu20.04-py3.15-arm64
 
 # Use the CUDA 12.9 + LLVM 22.1.7 + Python 3.15 runtime image
 FROM --platform=linux/arm64 ${BASE_IMAGE} AS tensorflow-metadata-build

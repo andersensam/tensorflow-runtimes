@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG TARGET=blosc
-ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04
+ARG BASE_IMAGE=cuda-12.9-toolchain:ubuntu20.04-py3.15
 
 FROM ${BASE_IMAGE} AS build
 

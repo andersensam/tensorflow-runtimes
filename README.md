@@ -89,42 +89,42 @@ docker build ${PLATFORM_FLAG} . -f python-3.15-ubuntu20.04.Dockerfile -t python:
 
 # 2. Build LLVM 22.1.7 (uses Python 3.15 to bootstrap Ninja/CMake)
 cd ../llvm-22.1.7
-docker build ${PLATFORM_FLAG} . -f llvm-22.1.7-py315-ubuntu20.04.Dockerfile -t llvm:22.1.7-ubuntu20.04${EXTRA_TAG}
+docker build ${PLATFORM_FLAG} . -f llvm-22.1.7-ubuntu20.04-py3.15.Dockerfile -t llvm:22.1.7-ubuntu20.04-py3.15${EXTRA_TAG}
 
 # 3. Build unified CUDA 12.9 + LLVM 22.1.7 + Python 3.15 toolchain
-cd ../cuda-12.9-toolchain-py315
-docker build ${PLATFORM_FLAG} . -f cuda-12.9-toolchain-py315-ubuntu20.04.Dockerfile -t cuda-12.9-toolchain:py315-ubuntu20.04${EXTRA_TAG}
+cd ../cuda-12.9-toolchain
+docker build ${PLATFORM_FLAG} . -f cuda-12.9-toolchain-ubuntu20.04-py3.15.Dockerfile -t cuda-12.9-toolchain:ubuntu20.04-py3.15${EXTRA_TAG}
 
 # 4. Wave 1: Build independent cp315 dependency wheels (h5py, dm-tree, blosc, editdistance, array-record)
 cd ../../../../h5py/3.16.0/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f h5py-3.16.0-py315-ubuntu20.04.Dockerfile -t h5py:3.16.0-py315-ubuntu20.04${EXTRA_TAG}
+docker build ${PLATFORM_FLAG} . -f h5py-3.16.0-ubuntu20.04-py3.15.Dockerfile -t h5py:3.16.0-ubuntu20.04-py3.15${EXTRA_TAG}
 
 cd ../../../../dm-tree/0.1.10/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f dm-tree-0.1.10-py315-ubuntu20.04.Dockerfile -t dm-tree:0.1.10-py315-ubuntu20.04${EXTRA_TAG}
+docker build ${PLATFORM_FLAG} . -f dm-tree-0.1.10-ubuntu20.04-py3.15.Dockerfile -t dm-tree:0.1.10-ubuntu20.04-py3.15${EXTRA_TAG}
 
 cd ../../../../blosc/1.11.4/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f blosc-1.11.4-py315-ubuntu20.04.Dockerfile -t blosc:1.11.4-py315-ubuntu20.04${EXTRA_TAG}
+docker build ${PLATFORM_FLAG} . -f blosc-1.11.4-ubuntu20.04-py3.15.Dockerfile -t blosc:1.11.4-ubuntu20.04-py3.15${EXTRA_TAG}
 
 cd ../../../../editdistance/0.8.1/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f editdistance-0.8.1-py315-ubuntu20.04.Dockerfile -t editdistance:0.8.1-py315-ubuntu20.04${EXTRA_TAG}
+docker build ${PLATFORM_FLAG} . -f editdistance-0.8.1-ubuntu20.04-py3.15.Dockerfile -t editdistance:0.8.1-ubuntu20.04-py3.15${EXTRA_TAG}
 
 cd ../../../../array-record/0.10.0/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f array-record-0.10.0-py315-ubuntu20.04.Dockerfile -t array-record:0.10.0-py315-ubuntu20.04${EXTRA_TAG}
+docker build ${PLATFORM_FLAG} . -f array-record-0.10.0-ubuntu20.04-py3.15.Dockerfile -t array-record:0.10.0-ubuntu20.04-py3.15${EXTRA_TAG}
 
 # 5. Wave 2: Publish Wave 1 wheels to wheels.html, update lockfile hashes, then build grain + TensorFlow 2.21
 # (On a new arch such as linux_arm64, append Wave 1 wheel hashes to grain & tensorflow lockfiles first — see below.)
 cd ../../../../grain/0.2.14/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f grain-0.2.14-py315-ubuntu20.04.Dockerfile -t grain:0.2.14-py315-ubuntu20.04${EXTRA_TAG}
+docker build ${PLATFORM_FLAG} . -f grain-0.2.14-ubuntu20.04-py3.15.Dockerfile -t grain:0.2.14-ubuntu20.04-py3.15${EXTRA_TAG}
 
 cd ../../../../tensorflow/r2.21/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f tensorflow-r2.21.0.3-py315-ubuntu20.04.Dockerfile -t tensorflow:r2.21.0.3-py315-ubuntu20.04${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
+docker build ${PLATFORM_FLAG} . -f tensorflow-r2.21.0.3-ubuntu20.04-py3.15.Dockerfile -t tensorflow:r2.21.0.3-ubuntu20.04-py3.15${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
 
 # 6. Wave 3: Publish TensorFlow wheel to wheels.html & GitHub release 2.21.0.3, update text lockfile hashes, then build tensorflow-io + tensorflow-text
 cd ../../../../tensorflow-io/0.37.4/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f tensorflow-io-0.37.4-py315-ubuntu20.04.Dockerfile -t tensorflow-io:0.37.4-py315-ubuntu20.04${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
+docker build ${PLATFORM_FLAG} . -f tensorflow-io-0.37.4-ubuntu20.04-py3.15.Dockerfile -t tensorflow-io:0.37.4-ubuntu20.04-py3.15${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
 
 cd ../../../../tensorflow-text/r2.21/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f tensorflow-text-r2.21-py315-ubuntu20.04.Dockerfile -t tensorflow-text:r2.21-py315-ubuntu20.04${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
+docker build ${PLATFORM_FLAG} . -f tensorflow-text-r2.21-ubuntu20.04-py3.15.Dockerfile -t tensorflow-text:r2.21-ubuntu20.04-py3.15${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
 ```
 
 ### Multi-Arch (`linux_arm64`) Staged Lockfile Hash Updates
@@ -150,4 +150,4 @@ python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave2-wheels --repos-r
 # 3) Commit and push text (2.21), then build Wave 3 (tensorflow-io, tensorflow-text).
 ```
 
-Downstream packages (`editdistance/0.8.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-py315-ubuntu20.04.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
+Downstream packages (`editdistance/0.8.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.

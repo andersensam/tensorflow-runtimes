@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG TARGET=tensorflow-text
-ARG BASE_IMAGE=cuda-12.9-toolchain:py315-ubuntu20.04-arm64
+ARG BASE_IMAGE=cuda-12.9-toolchain:ubuntu20.04-py3.15-arm64
 
 # Use the CUDA 12.9 + LLVM 22.1.7 + Python 3.15 runtime image
 FROM --platform=linux/arm64 ${BASE_IMAGE} AS tensorflow-text-build
@@ -70,15 +70,15 @@ ENV PYTHON_BIN_PATH="/opt/python3.15/bin/python3.15" \
     CLANG_COMPILER_PATH="/opt/llvm/bin/clang"
 
 # Copy the configs into the image
-COPY text_r2.21_py315_ubuntu20.04_arm64.brc .bazelrc
-COPY text_r2.21_py315_ubuntu20.04_arm64.tfc .tf_configure.bazelrc
+COPY text_r2.21_ubuntu20.04_py3.15_arm64.brc .bazelrc
+COPY text_r2.21_ubuntu20.04_py3.15_arm64.tfc .tf_configure.bazelrc
 # Use the TensorFlow cache, if it exists since it pulls many of the same deps
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-ubuntu20.04-py3.15-arm64 \
     bazel run --experimental_repo_remote_exec --repo_env=USE_PYWRAP_RULES=False \
       //oss_scripts/pip_package:build_pip_package -- /workspace/text/dist
 
 # Export the wheels
-RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-py315-ubuntu20.04-arm64 \
+RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-ubuntu20.04-py3.15-arm64 \
     cp /workspace/text/dist/*.whl /workspace && \
     chmod u+w /workspace/tensorflow_text-*.whl && \
     wheel tags --platform-tag=manylinux_2_31_aarch64 --remove /workspace/tensorflow_text-*.whl && \
