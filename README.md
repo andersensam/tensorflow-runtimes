@@ -150,4 +150,22 @@ python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave2-wheels --repos-r
 # 3) Commit and push text (2.21), then build Wave 3 (tensorflow-io, tensorflow-text).
 ```
 
+### Exporting Built Wheels
+
+Collect `/wheels/*.whl` from all locally built Python 3.15 package images into a single `wheels-scratch:ubuntu20.04-py3.15[-arm64]` scratch image and a runnable `export` image (`ubuntu:20.04` + `/wheels`):
+
+```shell
+# x86_64:
+./scripts/export-wheels-x86_64.sh
+# arm64:
+./scripts/export-wheels-arm64.sh
+
+# Optional: filter by wave (--wave 1|2|3|all), require all images (--strict),
+# or extract directly to disk (--output ./out)
+
+# Mount and copy/upload wheels interactively:
+mkdir -p "$(pwd)/wheels"
+docker run --rm -v "$(pwd)/wheels:/mnt" -it export /bin/bash
+```
+
 Downstream packages (`editdistance/0.8.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
