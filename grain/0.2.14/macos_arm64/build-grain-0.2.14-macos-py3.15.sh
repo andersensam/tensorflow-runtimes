@@ -105,8 +105,9 @@ cd "${STAGE_DIR}"
 RAW_WHL="$(ls -1 dist/*.whl | head -n 1)"
 
 # Prefer local Wave-1 array_record wheel in WHEELS_OUT_DIR, falling back to ARRAY_RECORD_WHEEL_URL / GitHub release
-LOCAL_ARRAY_RECORD_WHL="$(ls -1 "${WHEELS_OUT_DIR}"/array_record-0.10.0-cp315-*arm64.whl 2>/dev/null | head -n 1 || true)"
-ARRAY_RECORD_WHL="${LOCAL_ARRAY_RECORD_WHL:-${ARRAY_RECORD_WHEEL_URL:-https://github.com/andersensam/array_record/releases/download/0.10.0/array_record-0.10.0-cp315-cp315-${MACOS_PLAT_TAG}.whl}}"
+ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-0.8.4.1}"
+LOCAL_ARRAY_RECORD_WHL="$(ls -1 "${WHEELS_OUT_DIR}"/array_record-"${ARRAY_RECORD_VERSION}"-cp315-*arm64.whl 2>/dev/null | head -n 1 || true)"
+ARRAY_RECORD_WHL="${LOCAL_ARRAY_RECORD_WHL:-${ARRAY_RECORD_WHEEL_URL:-https://github.com/andersensam/array_record/releases/download/${ARRAY_RECORD_VERSION}/array_record-${ARRAY_RECORD_VERSION}-cp315-cp315-${MACOS_PLAT_TAG}.whl}}"
 if [[ -n "${ARRAY_RECORD_WHL}" ]]; then
   "${REPO_ROOT}/common/macos_arm64/lib/audit_wheel.sh" \
     --wheel "${RAW_WHL}" \

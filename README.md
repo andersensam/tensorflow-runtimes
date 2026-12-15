@@ -108,8 +108,9 @@ docker build ${PLATFORM_FLAG} . -f blosc-1.11.4-ubuntu20.04-py3.15.Dockerfile -t
 cd ../../../../editdistance/0.8.1/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f editdistance-0.8.1-ubuntu20.04-py3.15.Dockerfile -t editdistance:0.8.1-ubuntu20.04-py3.15${EXTRA_TAG}
 
-cd ../../../../array-record/0.10.0/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f array-record-0.10.0-ubuntu20.04-py3.15.Dockerfile -t array-record:0.10.0-ubuntu20.04-py3.15${EXTRA_TAG}
+cd ../../../../array-record/0.8.4.1/linux_${ARCH}/ubuntu20.04
+docker build ${PLATFORM_FLAG} . -f array-record-0.8.4.1-ubuntu20.04-py3.15.Dockerfile -t array-record:0.8.4.1-ubuntu20.04-py3.15${EXTRA_TAG}
+# (Or build array-record 0.10.0 from array-record/0.10.0/linux_${ARCH}/ubuntu20.04)
 
 # 5. Wave 2: Publish Wave 1 wheels to wheels.html, update lockfile hashes, then build grain + TensorFlow 2.21
 # (On a new arch such as linux_arm64, append Wave 1 wheel hashes to grain & tensorflow lockfiles first — see below.)
@@ -155,8 +156,11 @@ python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave2-wheels --repos-r
 To build the stack in dependency order (`python` -> `llvm` -> `cuda` -> deps -> `tensorflow` -> downstream) on a fresh or existing host without rebuilding images that already exist locally, use `scripts/build-all.sh` (or the `x86_64` / `arm64` wrappers):
 
 ```shell
-# Preview the exact build plan for a host (defaults: --python 3.15 --cuda 12.9 --ubuntu 20.04)
+# Preview the exact build plan for a host (defaults: --python 3.15 --cuda 12.9 --ubuntu 20.04 --array-record-version 0.8.4.1)
 ./scripts/build-all-arm64.sh --dry-run
+
+# Build with array-record 0.10.0 instead of 0.8.4.1
+./scripts/build-all-x86_64.sh --array-record-version 0.10.0 --targets array-record --dry-run
 
 # Fresh host: build base toolchains + Wave 1 deps, then export them for upload
 ./scripts/build-all-arm64.sh --stage wave1 --git-build-number 20261214 --export
@@ -174,7 +178,7 @@ To build the stack in dependency order (`python` -> `llvm` -> `cuda` -> deps -> 
 ./scripts/build-all-x86_64.sh --python 3.12 --cuda 12.9 --ubuntu 22.04 --dry-run
 ```
 
-`GIT_BUILD_NUMBER`, `BAZEL_BUILD_NUMBER`, `EXTRA_LOCKFILE_HASHES`, and `TF_WHEEL_URL` are automatically forwarded only to Dockerfiles that declare each `ARG`.
+`GIT_BUILD_NUMBER`, `BAZEL_BUILD_NUMBER`, `EXTRA_LOCKFILE_HASHES`, `TF_WHEEL_URL`, `ARRAY_RECORD_VERSION`, and `ARRAY_RECORD_WHEEL_URL` are automatically forwarded only to Dockerfiles that declare each `ARG`.
 
 Full plain-text build logs (`--progress plain`) are saved per target and summarized under `build-logs/<timestamp>-<arch>-py<ver>-cuda<ver>/` (symlinked at `build-logs/latest`, gitignored; override with `--log-dir <dir>` or disable with `--no-logs`).
 
@@ -203,16 +207,16 @@ mkdir -p "$(pwd)/wheels"
 docker run --rm -v "$(pwd)/wheels:/mnt" -it export /bin/bash
 ```
 
-Downstream packages (`editdistance/0.8.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
+Downstream packages (`editdistance/0.8.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.8.4.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
 
 ## Python 3.15 `macos_arm64` Builds (Ephemeral Tart VM)
 
-To build reproducible `macosx_12_0_arm64` Python 3.15 wheels without host macOS version drift or `/opt/homebrew` contamination, use an ephemeral [Tart](https://github.com/openai/tart) VM on any Apple Silicon Mac (`brew install openai/tools/tart`).
+To build reproducible `macosx_12_0_arm64` Python 3.15 wheels without host macOS version drift or `/opt/homebrew` contamination, use an ephemeral [Tart](https://github.com/cirruslabs/tart) VM on any Apple Silicon Mac (`brew install cirruslabs/cli/tart`).
 
 Each run clones a pinned public macOS OCI image (default `ghcr.io/cirruslabs/macos-sequoia-xcode:16.3`), isolates `PATH` and `DEVELOPER_DIR`, installs standalone Python 3.15.3 via `uv` (`python-build-standalone`), repairs and audits every wheel (`delocate-wheel`, `otool -L` Homebrew/local ban, `vtool` `minos <= 12.0`, `codesign --verify`, and a clean-venv smoke test), copies the verified wheels out to `wheels-macos-arm64/`, and destroys the VM on exit.
 
 ```shell
-# Preview the macOS build plan
+# Preview the macOS build plan (defaults to --array-record-version 0.8.4.1; pass 0.10.0 to select 0.10.0)
 ./scripts/build-macos-tart.sh --dry-run
 
 # Wave 1: build independent cp315 deps (h5py, dm-tree, blosc, editdistance, array-record)

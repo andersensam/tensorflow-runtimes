@@ -9,7 +9,8 @@ WORKDIR /workspace
 
 # Enable busting the cache and forcing a git refresh and new bazel build
 ARG GIT_BUILD_NUMBER=0
-ARG ARRAY_RECORD_WHEEL_URL="https://github.com/andersensam/array_record/releases/download/0.10.0/array_record-0.10.0-cp315-cp315-manylinux_2_31_x86_64.whl"
+ARG ARRAY_RECORD_VERSION="0.8.4.1"
+ARG ARRAY_RECORD_WHEEL_URL="https://github.com/andersensam/array_record/releases/download/${ARRAY_RECORD_VERSION}/array_record-${ARRAY_RECORD_VERSION}-cp315-cp315-manylinux_2_31_x86_64.whl"
 
 # Compile with LLVM 22.1.7
 ENV CC=/opt/llvm/bin/clang CXX=/opt/llvm/bin/clang++

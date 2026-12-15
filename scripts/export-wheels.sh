@@ -15,6 +15,8 @@
 #   --cuda <12.9|12.8>          CUDA toolchain version (default: 12.9)
 #   --ubuntu <20.04|22.04>      Ubuntu base version (default: 20.04)
 #   --tf-version <2.21|2.19>    TensorFlow series for py3.12 (default: 2.21)
+#   --array-record-version <0.8.4.1|0.10.0>
+#                               ArrayRecord version for py3.15 (default: 0.8.4.1)
 #   --wave <1|2|3|all>          Which wave of package images to inspect (default: all)
 #   --tag <name[:tag]>          Runnable export image tag (default: export)
 #   --scratch-tag <name[:tag]>  Pure scratch image tag (default: auto-derived)
@@ -30,6 +32,7 @@ PYTHON_VERSION="3.15"
 CUDA_VERSION="12.9"
 UBUNTU_VERSION="20.04"
 TF_VERSION="2.21"
+ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-0.8.4.1}"
 WAVE="all"
 EXPORT_TAG="export"
 SCRATCH_TAG=""
@@ -38,7 +41,7 @@ OUTPUT_DIR=""
 STRICT=0
 
 usage() {
-  sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -61,6 +64,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --tf-version)
       TF_VERSION="${2:-}"
+      shift 2
+      ;;
+    --array-record-version)
+      ARRAY_RECORD_VERSION="${2:-}"
       shift 2
       ;;
     --wave)
@@ -133,6 +140,14 @@ case "${UBUNTU_VERSION}" in
     ;;
 esac
 
+case "${ARRAY_RECORD_VERSION}" in
+  0.8.4.1|0.10.0) ;;
+  *)
+    echo "Error: --array-record-version must be '0.8.4.1' or '0.10.0' (got '${ARRAY_RECORD_VERSION}')" >&2
+    exit 1
+    ;;
+esac
+
 if [[ -z "${BASE_IMAGE}" ]]; then
   BASE_IMAGE="ubuntu:${UBUNTU_VERSION}"
 fi
@@ -153,7 +168,7 @@ case "${PYTHON_VERSION}" in
       "dm-tree:0.1.10-${TAG_SUFFIX}"
       "blosc:1.11.4-${TAG_SUFFIX}"
       "editdistance:0.8.1-${TAG_SUFFIX}"
-      "array-record:0.10.0-${TAG_SUFFIX}"
+      "array-record:${ARRAY_RECORD_VERSION}-${TAG_SUFFIX}"
     )
     WAVE2_IMAGES=(
       "grain:0.2.14-${TAG_SUFFIX}"
@@ -166,6 +181,10 @@ case "${PYTHON_VERSION}" in
     )
     ;;
   3.12)
+    if [[ "${ARRAY_RECORD_VERSION}" != "0.8.4.1" ]]; then
+      echo "Error: Python 3.12 runtimes only support --array-record-version 0.8.4.1." >&2
+      exit 1
+    fi
     TAG_SUFFIX="ubuntu${UBUNTU_VERSION}${EXTRA_TAG}"
     if [[ "${CUDA_VERSION}" == "12.9" ]]; then
       WAVE1_IMAGES=("array-record:0.8.4.1-${TAG_SUFFIX}")
@@ -231,7 +250,7 @@ for img in "${CANDIDATES[@]}"; do
   fi
 done
 
-echo "=== Wheel Export (arch=${ARCH}, python=${PYTHON_VERSION}, cuda=${CUDA_VERSION}, ubuntu=${UBUNTU_VERSION}, wave=${WAVE}) ==="
+echo "=== Wheel Export (arch=${ARCH}, python=${PYTHON_VERSION}, cuda=${CUDA_VERSION}, ubuntu=${UBUNTU_VERSION}, array-record=${ARRAY_RECORD_VERSION}, wave=${WAVE}) ==="
 echo "Included images (${#FOUND_IMAGES[@]}/${#CANDIDATES[@]}):"
 for img in "${FOUND_IMAGES[@]}"; do
   echo "  + ${img}"

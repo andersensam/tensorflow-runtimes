@@ -14,6 +14,8 @@
 #   --cuda <12.9|12.8>             CUDA toolchain version (default: 12.9)
 #   --ubuntu <20.04|22.04>         Ubuntu base image version (default: 20.04)
 #   --tf-version <2.21|2.19>       TensorFlow series for py3.12 (default: 2.21)
+#   --array-record-version <0.8.4.1|0.10.0>
+#                                  ArrayRecord version for py3.15 (default: 0.8.4.1)
 #   --stage <base|wave1|deps|wave2|wave3|all>
 #                                  Build up through this stage (default: all)
 #   --targets <csv>                Build only these targets (in canonical dependency order),
@@ -55,6 +57,7 @@ PYTHON_VERSION="3.15"
 CUDA_VERSION="12.9"
 UBUNTU_VERSION="20.04"
 TF_VERSION="2.21"
+ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-0.8.4.1}"
 STAGE="all"
 TARGETS_CSV=""
 SKIP_CSV=""
@@ -80,7 +83,7 @@ EXPORT_OUTPUT=""
 EXPORT_STRICT=0
 
 usage() {
-  sed -n '2,46p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,48p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -103,6 +106,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --tf-version)
       TF_VERSION="${2:-}"
+      shift 2
+      ;;
+    --array-record-version)
+      ARRAY_RECORD_VERSION="${2:-}"
       shift 2
       ;;
     --stage)
@@ -243,6 +250,14 @@ case "${TF_VERSION}" in
     ;;
 esac
 
+case "${ARRAY_RECORD_VERSION}" in
+  0.8.4.1|0.10.0) ;;
+  *)
+    echo "Error: --array-record-version must be '0.8.4.1' or '0.10.0' (got '${ARRAY_RECORD_VERSION}')" >&2
+    exit 1
+    ;;
+esac
+
 case "${STAGE}" in
   base|wave1|deps|wave2|wave3|all) ;;
   *)
@@ -312,8 +327,8 @@ case "${PYTHON_VERSION}" in
       "editdistance/0.8.1/${ARCH_DIR}/ubuntu20.04/editdistance-0.8.1-ubuntu20.04-py3.15.Dockerfile" \
       "editdistance:0.8.1-${TAG_SUFFIX}"
     add_step "array-record" "wave1" \
-      "array-record/0.10.0/${ARCH_DIR}/ubuntu20.04/array-record-0.10.0-ubuntu20.04-py3.15.Dockerfile" \
-      "array-record:0.10.0-${TAG_SUFFIX}"
+      "array-record/${ARRAY_RECORD_VERSION}/${ARCH_DIR}/ubuntu20.04/array-record-${ARRAY_RECORD_VERSION}-ubuntu20.04-py3.15.Dockerfile" \
+      "array-record:${ARRAY_RECORD_VERSION}-${TAG_SUFFIX}"
 
     # Wave 2: grain + TensorFlow 2.21
     add_step "grain" "wave2" \
@@ -336,6 +351,10 @@ case "${PYTHON_VERSION}" in
     ;;
 
   3.12)
+    if [[ "${ARRAY_RECORD_VERSION}" != "0.8.4.1" ]]; then
+      echo "Error: Python 3.12 runtimes only support --array-record-version 0.8.4.1." >&2
+      exit 1
+    fi
     TAG_SUFFIX="${OS_DIR}${EXTRA_TAG}"
     LLVM_VER="22.1.7"
     if [[ "${CUDA_VERSION}" == "12.8" ]]; then
@@ -482,6 +501,7 @@ if [[ "${SAVE_LOGS}" -eq 1 && "${DRY_RUN}" -eq 0 ]]; then
     echo "cuda=${CUDA_VERSION}"
     echo "ubuntu=${UBUNTU_VERSION}"
     echo "tf_version=${TF_VERSION}"
+    echo "array_record_version=${ARRAY_RECORD_VERSION}"
     echo "stage=${STAGE}"
     echo "git_build_number=${GIT_BUILD_NUMBER}"
     echo "bazel_build_number=${BAZEL_BUILD_NUMBER}"
@@ -496,7 +516,7 @@ log_line() {
   fi
 }
 
-log_line "=== Build Plan (arch=${ARCH}, python=${PYTHON_VERSION}, cuda=${CUDA_VERSION}, ubuntu=${UBUNTU_VERSION}, stage=${STAGE}) ==="
+log_line "=== Build Plan (arch=${ARCH}, python=${PYTHON_VERSION}, cuda=${CUDA_VERSION}, ubuntu=${UBUNTU_VERSION}, array-record=${ARRAY_RECORD_VERSION}, stage=${STAGE}) ==="
 if [[ -n "${LOG_DIR}" && "${SAVE_LOGS}" -eq 1 && "${DRY_RUN}" -eq 0 ]]; then
   log_line "Logs directory: ${LOG_DIR}"
 fi
@@ -567,6 +587,9 @@ for entry in "${SELECTED_STEPS[@]}"; do
   if [[ -n "${TF_WHEEL_URL}" ]] && dockerfile_has_arg "${df_path}" "TF_WHEEL_URL"; then
     cmd+=(--build-arg "TF_WHEEL_URL=${TF_WHEEL_URL}")
   fi
+  if [[ -n "${ARRAY_RECORD_VERSION}" ]] && dockerfile_has_arg "${df_path}" "ARRAY_RECORD_VERSION"; then
+    cmd+=(--build-arg "ARRAY_RECORD_VERSION=${ARRAY_RECORD_VERSION}")
+  fi
   if [[ -n "${ARRAY_RECORD_WHEEL_URL}" ]] && dockerfile_has_arg "${df_path}" "ARRAY_RECORD_WHEEL_URL"; then
     cmd+=(--build-arg "ARRAY_RECORD_WHEEL_URL=${ARRAY_RECORD_WHEEL_URL}")
   fi
@@ -636,6 +659,7 @@ if [[ "${RUN_EXPORT}" -eq 1 ]]; then
     --cuda "${CUDA_VERSION}"
     --ubuntu "${UBUNTU_VERSION}"
     --tf-version "${TF_VERSION}"
+    --array-record-version "${ARRAY_RECORD_VERSION}"
     --tag "${EXPORT_TAG}"
   )
   if [[ "${STAGE}" == "wave1" || "${STAGE}" == "deps" ]]; then

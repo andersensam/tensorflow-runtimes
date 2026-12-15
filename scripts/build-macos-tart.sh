@@ -30,6 +30,8 @@
 #                                  Build up through this stage (default: all)
 #   --targets <csv>                Build only these targets in dependency order
 #   --skip <csv>                   Skip specific target names (comma-separated)
+#   --array-record-version <0.8.4.1|0.10.0>
+#                                  ArrayRecord version to build (default: 0.8.4.1)
 #   --deployment-target <ver>      MACOSX_DEPLOYMENT_TARGET (default: 12.0)
 #   --xcode-version <ver>          Pin Xcode version inside guest (e.g. 16.3)
 #   --wheels-dir <dir>             Host output dir for built wheels (default: <repo>/wheels-macos-arm64)
@@ -70,6 +72,7 @@ LOCAL_MODE=0
 STAGE="all"
 TARGETS_CSV=""
 SKIP_CSV=""
+ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-0.8.4.1}"
 DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}"
 XCODE_VERSION="${XCODE_VERSION:-}"
 WHEELS_DIR="${REPO_ROOT}/wheels-macos-arm64"
@@ -90,7 +93,7 @@ SAVE_LOGS=1
 DRY_RUN=0
 
 usage() {
-  sed -n '2,54p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,56p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -106,6 +109,7 @@ while [[ $# -gt 0 ]]; do
     --stage) STAGE="${2:-}"; shift 2 ;;
     --targets) TARGETS_CSV="${2:-}"; shift 2 ;;
     --skip) SKIP_CSV="${2:-}"; shift 2 ;;
+    --array-record-version) ARRAY_RECORD_VERSION="${2:-}"; shift 2 ;;
     --deployment-target) DEPLOYMENT_TARGET="${2:-}"; shift 2 ;;
     --xcode-version) XCODE_VERSION="${2:-}"; shift 2 ;;
     --wheels-dir) WHEELS_DIR="${2:-}"; shift 2 ;;
@@ -139,6 +143,14 @@ case "${STAGE}" in
     ;;
 esac
 
+case "${ARRAY_RECORD_VERSION}" in
+  0.8.4.1|0.10.0) ;;
+  *)
+    echo "Error: --array-record-version must be '0.8.4.1' or '0.10.0' (got '${ARRAY_RECORD_VERSION}')" >&2
+    exit 1
+    ;;
+esac
+
 csv_contains() {
   local csv="$1"
   local needle="$2"
@@ -159,7 +171,7 @@ STEPS=(
   "dm-tree|wave1|dm-tree/0.1.10/macos_arm64/build-dm-tree-0.1.10-macos-py3.15.sh|dm_tree-0.1.10-cp315-*arm64.whl"
   "blosc|wave1|blosc/1.11.4/macos_arm64/build-blosc-1.11.4-macos-py3.15.sh|blosc-1.11.4-cp315-*arm64.whl"
   "editdistance|wave1|editdistance/0.8.1/macos_arm64/build-editdistance-0.8.1-macos-py3.15.sh|editdistance-0.8.1-cp315-*arm64.whl"
-  "array-record|wave1|array-record/0.10.0/macos_arm64/build-array-record-0.10.0-macos-py3.15.sh|array_record-0.10.0-cp315-*arm64.whl"
+  "array-record|wave1|array-record/${ARRAY_RECORD_VERSION}/macos_arm64/build-array-record-${ARRAY_RECORD_VERSION}-macos-py3.15.sh|array_record-${ARRAY_RECORD_VERSION}-cp315-*arm64.whl"
   "grain|wave2|grain/0.2.14/macos_arm64/build-grain-0.2.14-macos-py3.15.sh|grain-0.2.14-cp315-*arm64.whl"
   "tensorflow|wave2|tensorflow/r2.21/macos_arm64/build-tensorflow-r2.21.0.3-macos-py3.15.sh|tensorflow-2.21.0.3-cp315-*arm64.whl"
   "tensorflow-io|wave3|tensorflow-io/0.37.4/macos_arm64/build-tensorflow-io-0.37.4-macos-py3.15.sh|tensorflow_io-0.37.4-cp315-*arm64.whl"
@@ -250,6 +262,7 @@ if [[ "${SAVE_LOGS}" -eq 1 && "${DRY_RUN}" -eq 0 ]]; then
     echo "deployment_target=${DEPLOYMENT_TARGET}"
     echo "xcode_version=${XCODE_VERSION}"
     echo "stage=${STAGE}"
+    echo "array_record_version=${ARRAY_RECORD_VERSION}"
     echo "wheels_dir=${WHEELS_DIR}"
     echo "git_build_number=${GIT_BUILD_NUMBER}"
     echo "bazel_build_number=${BAZEL_BUILD_NUMBER}"
@@ -263,7 +276,7 @@ log_line() {
   fi
 }
 
-log_line "=== macOS ARM64 Python 3.15 Build Plan (mode=$([[ "${LOCAL_MODE}" -eq 1 ]] && echo local || echo tart), stage=${STAGE}, target=macosx_${DEPLOYMENT_TARGET//./_}_arm64) ==="
+log_line "=== macOS ARM64 Python 3.15 Build Plan (mode=$([[ "${LOCAL_MODE}" -eq 1 ]] && echo local || echo tart), stage=${STAGE}, array-record=${ARRAY_RECORD_VERSION}, target=macosx_${DEPLOYMENT_TARGET//./_}_arm64) ==="
 if [[ "${LOCAL_MODE}" -eq 0 ]]; then
   log_line "Tart VM image : ${VM_IMAGE} (cpu=${VM_CPU}, memory=${VM_MEMORY}MB, disk=${VM_DISK_SIZE}GB)"
 fi
@@ -461,6 +474,7 @@ for entry in "${SELECTED_STEPS[@]}"; do
     "BAZEL_BUILD_NUMBER=${BAZEL_BUILD_NUMBER}"
     "EXTRA_LOCKFILE_HASHES=${STEP_LOCKFILE_HASHES}"
     "TF_WHEEL_URL=${TF_WHEEL_URL}"
+    "ARRAY_RECORD_VERSION=${ARRAY_RECORD_VERSION}"
     "ARRAY_RECORD_WHEEL_URL=${ARRAY_RECORD_WHEEL_URL}"
   )
 
