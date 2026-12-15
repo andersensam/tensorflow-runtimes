@@ -46,6 +46,8 @@
 #                                  using scripts/add_wheel_hashes.py before Wave 2 & Wave 3
 #   --tf-wheel-url <url>           Override TF wheel URL for tensorflow-io (if not in --wheels-dir)
 #   --array-record-wheel-url <url> Override array_record wheel URL for grain (if not in --wheels-dir)
+#   --wheels-index-url <url>       Override wheel find-links index URL
+#                                  (default: https://storage.googleapis.com/axlearn-wheels/py3.15/wheels.html)
 #
 # Rebuild / logging controls:
 #   --rebuild                      Force rebuild of all selected targets even if wheel exists
@@ -85,6 +87,7 @@ EXTRA_LOCKFILE_HASHES="${EXTRA_LOCKFILE_HASHES:-}"
 AUTO_LOCKFILE_HASHES=0
 TF_WHEEL_URL="${TF_WHEEL_URL:-}"
 ARRAY_RECORD_WHEEL_URL="${ARRAY_RECORD_WHEEL_URL:-}"
+WHEELS_INDEX_URL="${WHEELS_INDEX_URL:-https://storage.googleapis.com/axlearn-wheels/py3.15/wheels.html}"
 
 REBUILD_ALL=0
 REBUILD_TARGETS_CSV=""
@@ -93,7 +96,7 @@ SAVE_LOGS=1
 DRY_RUN=0
 
 usage() {
-  sed -n '2,56p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,58p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -121,6 +124,7 @@ while [[ $# -gt 0 ]]; do
     --auto-lockfile-hashes) AUTO_LOCKFILE_HASHES=1; shift ;;
     --tf-wheel-url) TF_WHEEL_URL="${2:-}"; shift 2 ;;
     --array-record-wheel-url) ARRAY_RECORD_WHEEL_URL="${2:-}"; shift 2 ;;
+    --wheels-index-url) WHEELS_INDEX_URL="${2:-}"; shift 2 ;;
     --rebuild) REBUILD_ALL=1; shift ;;
     --rebuild-targets) REBUILD_TARGETS_CSV="${2:-}"; shift 2 ;;
     --log-dir) LOG_DIR="${2:-}"; shift 2 ;;
@@ -263,6 +267,7 @@ if [[ "${SAVE_LOGS}" -eq 1 && "${DRY_RUN}" -eq 0 ]]; then
     echo "xcode_version=${XCODE_VERSION}"
     echo "stage=${STAGE}"
     echo "array_record_version=${ARRAY_RECORD_VERSION}"
+    echo "wheels_index_url=${WHEELS_INDEX_URL}"
     echo "wheels_dir=${WHEELS_DIR}"
     echo "git_build_number=${GIT_BUILD_NUMBER}"
     echo "bazel_build_number=${BAZEL_BUILD_NUMBER}"
@@ -476,6 +481,7 @@ for entry in "${SELECTED_STEPS[@]}"; do
     "TF_WHEEL_URL=${TF_WHEEL_URL}"
     "ARRAY_RECORD_VERSION=${ARRAY_RECORD_VERSION}"
     "ARRAY_RECORD_WHEEL_URL=${ARRAY_RECORD_WHEEL_URL}"
+    "WHEELS_INDEX_URL=${WHEELS_INDEX_URL}"
   )
 
   if [[ "${LOCAL_MODE}" -eq 0 ]]; then

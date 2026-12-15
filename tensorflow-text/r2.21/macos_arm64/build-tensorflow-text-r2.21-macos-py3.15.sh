@@ -15,6 +15,7 @@ init_bazel_cache_args
 GIT_REPO="${GIT_REPO:-https://github.com/andersensam/text.git}"
 GIT_BRANCH="${GIT_BRANCH:-2.21}"
 EXTRA_LOCKFILE_HASHES="${EXTRA_LOCKFILE_HASHES:-}"
+WHEELS_INDEX_URL="${WHEELS_INDEX_URL:-https://storage.googleapis.com/axlearn-wheels/py3.15/wheels.html}"
 
 BUILD_DIR="${WORK_ROOT}/tensorflow-text-r2.21"
 rm -rf "${BUILD_DIR}"
@@ -71,6 +72,7 @@ BAZEL_ARGS=(
   --host_macos_minimum_os="${MACOSX_DEPLOYMENT_TARGET}"
   --experimental_repo_remote_exec
   --repo_env=USE_PYWRAP_RULES=False
+  --repo_env=WHEELS_INDEX_URL="${WHEELS_INDEX_URL}"
   --verbose_failures
 )
 if [[ ${#BAZEL_CACHE_ARGS[@]} -gt 0 ]]; then

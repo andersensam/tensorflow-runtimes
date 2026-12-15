@@ -15,6 +15,7 @@ init_bazel_cache_args
 GIT_REPO="${GIT_REPO:-https://github.com/andersensam/grain.git}"
 GIT_BRANCH="${GIT_BRANCH:-0.2.14}"
 EXTRA_LOCKFILE_HASHES="${EXTRA_LOCKFILE_HASHES:-}"
+WHEELS_INDEX_URL="${WHEELS_INDEX_URL:-https://storage.googleapis.com/axlearn-wheels/py3.15/wheels.html}"
 
 BUILD_DIR="${WORK_ROOT}/grain-0.2.14"
 rm -rf "${BUILD_DIR}"
@@ -25,6 +26,16 @@ git clone --depth 1 --branch "${GIT_BRANCH}" "${GIT_REPO}" "${BUILD_DIR}/grain"
 cd "${BUILD_DIR}/grain"
 
 inject_lockfile_hashes "${EXTRA_LOCKFILE_HASHES}" "test_requirements_lock_3_15.txt"
+if [[ -n "${WHEELS_INDEX_URL}" ]]; then
+  "${PYTHON_BIN}" - "${WHEELS_INDEX_URL}" MODULE.bazel <<'PYEOF'
+import re, sys
+url, path = sys.argv[1].strip(), sys.argv[2]
+if url:
+    text = open(path).read()
+    text = re.sub(r"https://storage\.googleapis\.com/axlearn-wheels/(?:py3\.15/)?wheels\.html", url, text)
+    open(path, "w").write(text)
+PYEOF
+fi
 
 BAZEL_COMMON_ARGS=(
   -c opt

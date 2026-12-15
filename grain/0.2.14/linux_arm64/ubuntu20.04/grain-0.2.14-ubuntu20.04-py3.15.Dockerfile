@@ -21,6 +21,16 @@ WORKDIR /workspace/grain
 
 # Enable busting the cache and forcing just a new bazel build
 ARG BAZEL_BUILD_NUMBER=0
+# Wheel find-links index URL matching the target Python version
+ARG WHEELS_INDEX_URL="https://storage.googleapis.com/axlearn-wheels/py3.15/wheels.html"
+RUN python3.15 - "${WHEELS_INDEX_URL}" MODULE.bazel <<'PYEOF'
+import re, sys
+url, path = sys.argv[1].strip(), sys.argv[2]
+if url:
+    text = open(path).read()
+    text = re.sub(r"https://storage\.googleapis\.com/axlearn-wheels/(?:py3\.15/)?wheels\.html", url, text)
+    open(path, "w").write(text)
+PYEOF
 # Optional comma-separated "pkg==ver:sha256" entries to append to the lockfile
 # before building (useful when bootstrapping a new arch before pushing lockfile updates)
 ARG EXTRA_LOCKFILE_HASHES=""

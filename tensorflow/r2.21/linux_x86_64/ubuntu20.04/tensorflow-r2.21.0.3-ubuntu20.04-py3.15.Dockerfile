@@ -20,6 +20,7 @@ RUN git init /workspace/tensorflow && git config --global --add safe.directory /
 
 # Enable busting the cache and forcing just a new bazel build
 ARG BAZEL_BUILD_NUMBER 0
+ARG WHEELS_INDEX_URL="https://storage.googleapis.com/axlearn-wheels/py3.15/wheels.html"
 # Optional comma-separated "pkg==ver:sha256" entries to append to the lockfile
 # before building (useful when bootstrapping a new arch before pushing lockfile updates)
 ARG EXTRA_LOCKFILE_HASHES=""
@@ -58,7 +59,7 @@ PYEOF
 COPY tf_r2.21.0.3_ubuntu20.04_py3.15.brc .tf_configure.bazelrc
 ENV HERMETIC_PYTHON_VERSION=3.15
 RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-ubuntu20.04-py3.15 \
-    bazel build //tensorflow/tools/pip_package:wheel --repo_env=WHEEL_NAME=tensorflow --config=cuda --config=cuda_wheel \
+    bazel build //tensorflow/tools/pip_package:wheel --repo_env=WHEEL_NAME=tensorflow --repo_env=WHEELS_INDEX_URL=${WHEELS_INDEX_URL} --config=cuda --config=cuda_wheel \
         --copt=-Wno-gnu-offsetof-extensions --copt=-Wno-error --copt=-Wno-c23-extensions --verbose_failures \
         --copt=-Wno-macro-redefined --features=-layering_check --features=-use_header_modules --copt=-DBORINGSSL_PREFIX=TF \
         --linkopt=--rtlib=compiler-rt \

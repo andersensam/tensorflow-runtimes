@@ -28,6 +28,8 @@
 #   --extra-lockfile-hashes <val>  Passed as --build-arg EXTRA_LOCKFILE_HASHES=<val> (or env EXTRA_LOCKFILE_HASHES)
 #   --tf-wheel-url <url>           Passed as --build-arg TF_WHEEL_URL=<url> (or env TF_WHEEL_URL)
 #   --array-record-wheel-url <url> Passed as --build-arg ARRAY_RECORD_WHEEL_URL=<url> (or env ARRAY_RECORD_WHEEL_URL)
+#   --wheels-index-url <url>       Passed as --build-arg WHEELS_INDEX_URL=<url> (or env WHEELS_INDEX_URL;
+#                                  default: py3.15/wheels.html for py3.15, wheels.html for py3.12)
 #
 # Rebuild / cache / logging controls:
 #   --rebuild                      Force rebuild of all selected targets even if image exists locally
@@ -67,6 +69,7 @@ BAZEL_BUILD_NUMBER="${BAZEL_BUILD_NUMBER:-}"
 EXTRA_LOCKFILE_HASHES="${EXTRA_LOCKFILE_HASHES:-}"
 TF_WHEEL_URL="${TF_WHEEL_URL:-}"
 ARRAY_RECORD_WHEEL_URL="${ARRAY_RECORD_WHEEL_URL:-}"
+WHEELS_INDEX_URL="${WHEELS_INDEX_URL:-}"
 
 REBUILD_ALL=0
 REBUILD_TARGETS_CSV=""
@@ -83,7 +86,7 @@ EXPORT_OUTPUT=""
 EXPORT_STRICT=0
 
 usage() {
-  sed -n '2,48p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,50p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -142,6 +145,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --array-record-wheel-url)
       ARRAY_RECORD_WHEEL_URL="${2:-}"
+      shift 2
+      ;;
+    --wheels-index-url)
+      WHEELS_INDEX_URL="${2:-}"
       shift 2
       ;;
     --rebuild)
@@ -300,6 +307,9 @@ case "${PYTHON_VERSION}" in
       echo "Error: Python 3.15 runtimes only target --tf-version 2.21." >&2
       exit 1
     fi
+    if [[ -z "${WHEELS_INDEX_URL}" ]]; then
+      WHEELS_INDEX_URL="https://storage.googleapis.com/axlearn-wheels/py3.15/wheels.html"
+    fi
     TAG_SUFFIX="ubuntu20.04-py3.15${EXTRA_TAG}"
 
     # Base toolchain: python -> llvm -> cuda
@@ -354,6 +364,9 @@ case "${PYTHON_VERSION}" in
     if [[ "${ARRAY_RECORD_VERSION}" != "0.8.4.1" ]]; then
       echo "Error: Python 3.12 runtimes only support --array-record-version 0.8.4.1." >&2
       exit 1
+    fi
+    if [[ -z "${WHEELS_INDEX_URL}" ]]; then
+      WHEELS_INDEX_URL="https://storage.googleapis.com/axlearn-wheels/wheels.html"
     fi
     TAG_SUFFIX="${OS_DIR}${EXTRA_TAG}"
     LLVM_VER="22.1.7"
@@ -502,6 +515,7 @@ if [[ "${SAVE_LOGS}" -eq 1 && "${DRY_RUN}" -eq 0 ]]; then
     echo "ubuntu=${UBUNTU_VERSION}"
     echo "tf_version=${TF_VERSION}"
     echo "array_record_version=${ARRAY_RECORD_VERSION}"
+    echo "wheels_index_url=${WHEELS_INDEX_URL}"
     echo "stage=${STAGE}"
     echo "git_build_number=${GIT_BUILD_NUMBER}"
     echo "bazel_build_number=${BAZEL_BUILD_NUMBER}"
@@ -592,6 +606,9 @@ for entry in "${SELECTED_STEPS[@]}"; do
   fi
   if [[ -n "${ARRAY_RECORD_WHEEL_URL}" ]] && dockerfile_has_arg "${df_path}" "ARRAY_RECORD_WHEEL_URL"; then
     cmd+=(--build-arg "ARRAY_RECORD_WHEEL_URL=${ARRAY_RECORD_WHEEL_URL}")
+  fi
+  if [[ -n "${WHEELS_INDEX_URL}" ]] && dockerfile_has_arg "${df_path}" "WHEELS_INDEX_URL"; then
+    cmd+=(--build-arg "WHEELS_INDEX_URL=${WHEELS_INDEX_URL}")
   fi
 
   cmd+=("${ctx_dir}")

@@ -20,6 +20,7 @@ RUN git init /workspace/text && git config --global --add safe.directory /worksp
 
 # Enable busting the cache and forcing just a new bazel build
 ARG BAZEL_BUILD_NUMBER 0
+ARG WHEELS_INDEX_URL="https://storage.googleapis.com/axlearn-wheels/py3.15/wheels.html"
 # Optional comma-separated "pkg==ver:sha256" entries to append to the lockfile
 # before building (useful when bootstrapping a new arch before pushing lockfile updates)
 ARG EXTRA_LOCKFILE_HASHES=""
@@ -74,7 +75,7 @@ COPY text_r2.21_ubuntu20.04_py3.15_arm64.brc .bazelrc
 COPY text_r2.21_ubuntu20.04_py3.15_arm64.tfc .tf_configure.bazelrc
 # Use the TensorFlow cache, if it exists since it pulls many of the same deps
 RUN --mount=type=cache,target=/root/.cache/bazel,id=bazel-cache-r2.21.0.3-ubuntu20.04-py3.15-arm64 \
-    bazel run --experimental_repo_remote_exec --repo_env=USE_PYWRAP_RULES=False \
+    bazel run --experimental_repo_remote_exec --repo_env=USE_PYWRAP_RULES=False --repo_env=WHEELS_INDEX_URL=${WHEELS_INDEX_URL} \
       //oss_scripts/pip_package:build_pip_package -- /workspace/text/dist
 
 # Export the wheels

@@ -112,7 +112,7 @@ cd ../../../../array-record/0.8.4.1/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f array-record-0.8.4.1-ubuntu20.04-py3.15.Dockerfile -t array-record:0.8.4.1-ubuntu20.04-py3.15${EXTRA_TAG}
 # (Or build array-record 0.10.0 from array-record/0.10.0/linux_${ARCH}/ubuntu20.04)
 
-# 5. Wave 2: Publish Wave 1 wheels to wheels.html, update lockfile hashes, then build grain + TensorFlow 2.21
+# 5. Wave 2: Publish Wave 1 wheels to py3.15/wheels.html, update lockfile hashes, then build grain + TensorFlow 2.21
 # (On a new arch such as linux_arm64, append Wave 1 wheel hashes to grain & tensorflow lockfiles first — see below.)
 cd ../../../../grain/0.2.14/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f grain-0.2.14-ubuntu20.04-py3.15.Dockerfile -t grain:0.2.14-ubuntu20.04-py3.15${EXTRA_TAG}
@@ -120,7 +120,7 @@ docker build ${PLATFORM_FLAG} . -f grain-0.2.14-ubuntu20.04-py3.15.Dockerfile -t
 cd ../../../../tensorflow/r2.21/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f tensorflow-r2.21.0.3-ubuntu20.04-py3.15.Dockerfile -t tensorflow:r2.21.0.3-ubuntu20.04-py3.15${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
 
-# 6. Wave 3: Publish TensorFlow wheel to wheels.html & GitHub release 2.21.0.3, update text lockfile hashes, then build tensorflow-io + tensorflow-text
+# 6. Wave 3: Publish TensorFlow wheel to py3.15/wheels.html & GitHub release 2.21.0.3, update text lockfile hashes, then build tensorflow-io + tensorflow-text
 cd ../../../../tensorflow-io/0.37.4/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f tensorflow-io-0.37.4-ubuntu20.04-py3.15.Dockerfile -t tensorflow-io:0.37.4-ubuntu20.04-py3.15${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
 
@@ -136,7 +136,7 @@ Use `scripts/add_wheel_hashes.py` between waves to update all three lockfiles cl
 
 ```shell
 # After Wave 1 (h5py, dm-tree, blosc, editdistance, array-record):
-# 1) Upload Wave 1 wheels to gs://axlearn-wheels/ and refresh wheels.html
+# 1) Upload Wave 1 wheels and refresh gs://axlearn-wheels/py3.15/wheels.html
 # 2) Append their SHA256 hashes to grain, tensorflow, and text lockfiles:
 python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave1-wheels --repos-root /path/to/repos
 # 3) Commit and push grain (0.2.14) and tensorflow (r2.21), then build Wave 2 (grain, tensorflow).
@@ -144,7 +144,7 @@ python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave1-wheels --repos-r
 #     --build-arg EXTRA_LOCKFILE_HASHES="$(python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave1-wheels --print-build-arg)")
 
 # After Wave 2 (grain, tensorflow):
-# 1) Upload grain + tensorflow wheels to gs://axlearn-wheels/ (wheels.html)
+# 1) Upload grain + tensorflow wheels and refresh gs://axlearn-wheels/py3.15/wheels.html
 #    and attach the tensorflow wheel to GitHub release andersensam/tensorflow tag 2.21.0.3
 # 2) Append the tensorflow wheel SHA256 hash to text's lockfile:
 python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave2-wheels --repos-root /path/to/repos
@@ -178,7 +178,7 @@ To build the stack in dependency order (`python` -> `llvm` -> `cuda` -> deps -> 
 ./scripts/build-all-x86_64.sh --python 3.12 --cuda 12.9 --ubuntu 22.04 --dry-run
 ```
 
-`GIT_BUILD_NUMBER`, `BAZEL_BUILD_NUMBER`, `EXTRA_LOCKFILE_HASHES`, `TF_WHEEL_URL`, `ARRAY_RECORD_VERSION`, and `ARRAY_RECORD_WHEEL_URL` are automatically forwarded only to Dockerfiles that declare each `ARG`.
+`GIT_BUILD_NUMBER`, `BAZEL_BUILD_NUMBER`, `EXTRA_LOCKFILE_HASHES`, `TF_WHEEL_URL`, `ARRAY_RECORD_VERSION`, `ARRAY_RECORD_WHEEL_URL`, and `WHEELS_INDEX_URL` (auto-selected by `--python`: `py3.15/wheels.html` for 3.15, `wheels.html` for 3.12; override with `--wheels-index-url`) are automatically forwarded only to Dockerfiles that declare each `ARG`.
 
 Full plain-text build logs (`--progress plain`) are saved per target and summarized under `build-logs/<timestamp>-<arch>-py<ver>-cuda<ver>/` (symlinked at `build-logs/latest`, gitignored; override with `--log-dir <dir>` or disable with `--no-logs`).
 
@@ -222,7 +222,7 @@ Each run clones a pinned public macOS OCI image (default `ghcr.io/cirruslabs/mac
 # Wave 1: build independent cp315 deps (h5py, dm-tree, blosc, editdistance, array-record)
 ./scripts/build-macos-tart.sh --stage wave1 --memory 16384
 
-# Upload Wave 1 wheels to gs://axlearn-wheels/ (wheels.html) and update lockfile hashes:
+# Upload Wave 1 wheels and refresh gs://axlearn-wheels/py3.15/wheels.html, then update lockfile hashes:
 python3 scripts/add_wheel_hashes.py --wheels-dir ./wheels-macos-arm64 --repos-root /path/to/repos
 
 # Wave 2: build grain + TensorFlow 2.21 (use 32 GB RAM if host allows; reuse Bazel disk cache across VMs)

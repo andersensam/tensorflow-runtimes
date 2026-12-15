@@ -15,6 +15,7 @@ init_bazel_cache_args
 GIT_REPO="${GIT_REPO:-https://github.com/andersensam/tensorflow.git}"
 GIT_BRANCH="${GIT_BRANCH:-r2.21}"
 EXTRA_LOCKFILE_HASHES="${EXTRA_LOCKFILE_HASHES:-}"
+WHEELS_INDEX_URL="${WHEELS_INDEX_URL:-https://storage.googleapis.com/axlearn-wheels/py3.15/wheels.html}"
 
 BUILD_DIR="${WORK_ROOT}/tensorflow-r2.21"
 rm -rf "${BUILD_DIR}"
@@ -45,6 +46,7 @@ export HERMETIC_PYTHON_VERSION="${PYTHON_VERSION}"
 BAZEL_ARGS=(
   //tensorflow/tools/pip_package:wheel
   --repo_env=WHEEL_NAME=tensorflow
+  --repo_env=WHEELS_INDEX_URL="${WHEELS_INDEX_URL}"
   --config=macos_arm64
   --macos_minimum_os="${MACOSX_DEPLOYMENT_TARGET}"
   --host_macos_minimum_os="${MACOSX_DEPLOYMENT_TARGET}"
