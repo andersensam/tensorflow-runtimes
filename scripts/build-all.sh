@@ -336,6 +336,9 @@ case "${PYTHON_VERSION}" in
     add_step "editdistance" "wave1" \
       "editdistance/0.8.1/${ARCH_DIR}/ubuntu20.04/editdistance-0.8.1-ubuntu20.04-py3.15.Dockerfile" \
       "editdistance:0.8.1-${TAG_SUFFIX}"
+    add_step "mlcroissant" "wave1" \
+      "mlcroissant/1.1.1/${ARCH_DIR}/ubuntu20.04/mlcroissant-1.1.1-ubuntu20.04-py3.15.Dockerfile" \
+      "mlcroissant:1.1.1-${TAG_SUFFIX}"
     add_step "array-record" "wave1" \
       "array-record/${ARRAY_RECORD_VERSION}/${ARCH_DIR}/ubuntu20.04/array-record-${ARRAY_RECORD_VERSION}-ubuntu20.04-py3.15.Dockerfile" \
       "array-record:${ARRAY_RECORD_VERSION}-${TAG_SUFFIX}"

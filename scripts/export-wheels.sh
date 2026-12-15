@@ -168,6 +168,7 @@ case "${PYTHON_VERSION}" in
       "dm-tree:0.1.10-${TAG_SUFFIX}"
       "blosc:1.11.4-${TAG_SUFFIX}"
       "editdistance:0.8.1-${TAG_SUFFIX}"
+      "mlcroissant:1.1.1-${TAG_SUFFIX}"
       "array-record:${ARRAY_RECORD_VERSION}-${TAG_SUFFIX}"
     )
     WAVE2_IMAGES=(

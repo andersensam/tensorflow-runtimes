@@ -95,7 +95,7 @@ docker build ${PLATFORM_FLAG} . -f llvm-22.1.7-ubuntu20.04-py3.15.Dockerfile -t 
 cd ../cuda-12.9-toolchain
 docker build ${PLATFORM_FLAG} . -f cuda-12.9-toolchain-ubuntu20.04-py3.15.Dockerfile -t cuda-12.9-toolchain:ubuntu20.04-py3.15${EXTRA_TAG}
 
-# 4. Wave 1: Build independent cp315 dependency wheels (h5py, dm-tree, blosc, editdistance, array-record)
+# 4. Wave 1: Build independent cp315 dependency wheels (h5py, dm-tree, blosc, editdistance, mlcroissant, array-record)
 cd ../../../../h5py/3.16.0/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f h5py-3.16.0-ubuntu20.04-py3.15.Dockerfile -t h5py:3.16.0-ubuntu20.04-py3.15${EXTRA_TAG}
 
@@ -107,6 +107,9 @@ docker build ${PLATFORM_FLAG} . -f blosc-1.11.4-ubuntu20.04-py3.15.Dockerfile -t
 
 cd ../../../../editdistance/0.8.1/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f editdistance-0.8.1-ubuntu20.04-py3.15.Dockerfile -t editdistance:0.8.1-ubuntu20.04-py3.15${EXTRA_TAG}
+
+cd ../../../../mlcroissant/1.1.1/linux_${ARCH}/ubuntu20.04
+docker build ${PLATFORM_FLAG} . -f mlcroissant-1.1.1-ubuntu20.04-py3.15.Dockerfile -t mlcroissant:1.1.1-ubuntu20.04-py3.15${EXTRA_TAG}
 
 cd ../../../../array-record/0.8.4.1/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f array-record-0.8.4.1-ubuntu20.04-py3.15.Dockerfile -t array-record:0.8.4.1-ubuntu20.04-py3.15${EXTRA_TAG}
@@ -207,7 +210,7 @@ mkdir -p "$(pwd)/wheels"
 docker run --rm -v "$(pwd)/wheels:/mnt" -it export /bin/bash
 ```
 
-Downstream packages (`editdistance/0.8.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.8.4.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
+Downstream packages (`editdistance/0.8.1`, `mlcroissant/1.1.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.8.4.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
 
 ## Python 3.15 `macos_arm64` Builds (Ephemeral Tart VM)
 
