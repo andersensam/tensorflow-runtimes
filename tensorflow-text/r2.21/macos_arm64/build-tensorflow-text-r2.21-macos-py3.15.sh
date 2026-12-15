@@ -24,6 +24,11 @@ echo ">>> Cloning tensorflow-text (${GIT_BRANCH})"
 git clone --depth 1 --branch "${GIT_BRANCH}" "${GIT_REPO}" "${BUILD_DIR}/text"
 cd "${BUILD_DIR}/text"
 
+# The text repo does not commit .bazelrc or .bazelversion (oss_scripts/configure.sh
+# normally fetches them from TensorFlow); install our pinned r2.21 py3.15 versions.
+cp "${SCRIPT_DIR}/text_r2.21_macos_arm64_py3.15.brc" .bazelrc
+echo "7.7.0" > .bazelversion
+
 inject_lockfile_hashes "${EXTRA_LOCKFILE_HASHES}" "oss_scripts/pip_package/requirements_lock_3_15.txt"
 
 # Switch TF-Text op extension names from .so to .dylib on macOS (from upstream run_build.sh,
