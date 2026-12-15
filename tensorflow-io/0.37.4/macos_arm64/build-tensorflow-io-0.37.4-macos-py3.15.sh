@@ -30,7 +30,8 @@ uv venv --python "${PYTHON_STANDALONE_BIN}" --seed "${TF_HDR_VENV}"
 uv pip install --python "${TF_HDR_VENV}/bin/python" setuptools wheel
 uv pip install --python "${TF_HDR_VENV}/bin/python" --no-deps --no-index "${TF_WHEEL_SRC}"
 
-TF_PKG_DIR="$("${TF_HDR_VENV}/bin/python" -c 'import pathlib, tensorflow; print(pathlib.Path(tensorflow.__file__).parent)')"
+# Locate site-packages/tensorflow without importing tensorflow (installed --no-deps)
+TF_PKG_DIR="$("${TF_HDR_VENV}/bin/python" -c 'import importlib.util, pathlib; spec = importlib.util.find_spec("tensorflow"); assert spec and spec.submodule_search_locations, "tensorflow package not found"; print(pathlib.Path(spec.submodule_search_locations[0]))')"
 TF_HDR_DIR="${TF_PKG_DIR}/include"
 TF_LIB_NAME="libtensorflow_framework.2.dylib"
 if [[ ! -f "${TF_PKG_DIR}/${TF_LIB_NAME}" ]]; then
@@ -43,8 +44,11 @@ cd "${BUILD_DIR}/tensorflow-io"
 
 {
   cat "${SCRIPT_DIR}/tfio_0.37.4_macos_arm64_py3.15.brc"
+  echo "build --repo_env TF_HEADER_DIR=\"${TF_HDR_DIR}\""
   echo "build --action_env TF_HEADER_DIR=\"${TF_HDR_DIR}\""
+  echo "build --repo_env TF_SHARED_LIBRARY_DIR=\"${TF_PKG_DIR}\""
   echo "build --action_env TF_SHARED_LIBRARY_DIR=\"${TF_PKG_DIR}\""
+  echo "build --repo_env TF_SHARED_LIBRARY_NAME=\"${TF_LIB_NAME}\""
   echo "build --action_env TF_SHARED_LIBRARY_NAME=\"${TF_LIB_NAME}\""
   echo "build --repo_env DEVELOPER_DIR=\"${DEVELOPER_DIR}\""
   echo "build --action_env DEVELOPER_DIR=\"${DEVELOPER_DIR}\""
@@ -96,7 +100,8 @@ for whl in dist/*.whl; do
     --wheel "${whl}" \
     --out-dir "${WHEELS_OUT_DIR}" \
     --exclude-dylib "${TF_LIB_NAME}" \
-    --exclude-dylib "libtensorflow_framework.dylib"
+    --exclude-dylib "libtensorflow_framework.dylib" \
+    --exclude-dylib "libtensorflow_framework.so"
 done
 
 rm -rf "${BUILD_DIR}"

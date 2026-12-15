@@ -45,6 +45,14 @@ PYTHON_SITE_PKGS="$("${PYTHON_BIN}" -c 'import sysconfig; print(sysconfig.get_pa
   echo "build --action_env MACOSX_DEPLOYMENT_TARGET=\"${MACOSX_DEPLOYMENT_TARGET}\""
   echo "build --macos_minimum_os=${MACOSX_DEPLOYMENT_TARGET}"
   echo "build --host_macos_minimum_os=${MACOSX_DEPLOYMENT_TARGET}"
+  echo "build:opt --copt=-Wno-gnu-offsetof-extensions"
+  echo "build:opt --host_copt=-Wno-gnu-offsetof-extensions"
+  echo "build:opt --copt=-Wno-error"
+  echo "build:opt --host_copt=-Wno-error"
+  echo "build:opt --copt=-Wno-c23-extensions"
+  echo "build:opt --host_copt=-Wno-c23-extensions"
+  echo "build:opt --copt=-Wno-macro-redefined"
+  echo "build:opt --host_copt=-Wno-macro-redefined"
   echo "build --define=no_system_libs=true"
   echo "build --action_env TF_SYSTEM_LIBS=\"\""
   echo "build --spawn_strategy=darwin-sandbox"
@@ -76,6 +84,7 @@ RAW_WHL="$(ls -1 "${BUILD_DIR}/dist/"*.whl | head -n 1)"
   --wheel "${RAW_WHL}" \
   --out-dir "${WHEELS_OUT_DIR}" \
   --exclude-dylib "libtensorflow_framework.2.dylib" \
-  --exclude-dylib "libtensorflow_framework.dylib"
+  --exclude-dylib "libtensorflow_framework.dylib" \
+  --exclude-dylib "libtensorflow_framework.so"
 
 rm -rf "${BUILD_DIR}"
