@@ -42,7 +42,7 @@ fi
 
 # Quarantine host Homebrew (/opt/homebrew) and /usr/local so builds cannot
 # silently link against host-installed dylibs or headers.
-unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH
+unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH SDKROOT
 unset DYLD_LIBRARY_PATH DYLD_FALLBACK_LIBRARY_PATH DYLD_INSERT_LIBRARIES
 unset PKG_CONFIG_PATH PYTHONPATH PYTHONHOME HOMEBREW_PREFIX HOMEBREW_CELLAR CC_OPT_FLAGS
 
@@ -54,7 +54,7 @@ export UV_PYTHON_PREFERENCE="only-managed"
 export VENV_DIR="${MACOS_TOOLS_DIR}/venv-py${PYTHON_VERSION}"
 export PATH="${VENV_DIR}/bin:${MACOS_TOOLS_DIR}/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
-export SDKROOT="$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
+MACOS_SDK_PATH="$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
 export CMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET}"
 export CMAKE_OSX_ARCHITECTURES="arm64"
 export CMAKE_IGNORE_PREFIX_PATH="/opt/homebrew;/usr/local"
@@ -121,7 +121,7 @@ print_macos_env_summary() {
   echo "  macOS version            : $(sw_vers -productVersion 2>/dev/null || echo unknown) ($(sw_vers -buildVersion 2>/dev/null || echo unknown))"
   echo "  DEVELOPER_DIR            : ${DEVELOPER_DIR:-unset}"
   echo "  Xcode version            : $(xcodebuild -version 2>/dev/null | tr '\n' ' ' || echo unknown)"
-  echo "  SDKROOT                  : ${SDKROOT:-unset}"
+  echo "  Xcode SDK path           : ${MACOS_SDK_PATH:-unset} (SDKROOT unset for Bazel)"
   echo "  MACOSX_DEPLOYMENT_TARGET : ${MACOSX_DEPLOYMENT_TARGET} (${MACOS_PLAT_TAG})"
   echo "  PYTHON_STANDALONE_BIN    : ${PYTHON_STANDALONE_BIN:-unset}"
   echo "  PYTHON_BIN               : ${PYTHON_BIN:-unset} ($("${PYTHON_BIN}" --version 2>/dev/null || true))"
