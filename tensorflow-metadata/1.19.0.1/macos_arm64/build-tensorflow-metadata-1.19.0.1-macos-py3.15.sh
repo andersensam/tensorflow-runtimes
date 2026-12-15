@@ -44,6 +44,6 @@ RAW_WHL="$(ls -1 dist/*.whl | head -n 1)"
   --wheel "${RAW_WHL}" \
   --out-dir "${WHEELS_OUT_DIR}" \
   --pure-python \
-  --smoke-cmd 'import tensorflow_metadata; from tensorflow_metadata.proto.v0 import schema_pb2; s = schema_pb2.Schema(); print("SUCCESS: tensorflow_metadata", tensorflow_metadata.__version__, "verified on macOS Python 3.15!")'
+  --smoke-cmd 'import tensorflow_metadata.version as v; from tensorflow_metadata.proto.v0 import schema_pb2; s = schema_pb2.Schema(); print("SUCCESS: tensorflow_metadata", v.__version__, "verified on macOS Python 3.15!")'
 
 rm -rf "${BUILD_DIR}"
