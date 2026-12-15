@@ -169,6 +169,9 @@ case "${PYTHON_VERSION}" in
       "blosc:1.11.4-${TAG_SUFFIX}"
       "editdistance:0.8.1-${TAG_SUFFIX}"
       "mlcroissant:1.1.1-${TAG_SUFFIX}"
+      "jsonpath-rw:1.4.0-${TAG_SUFFIX}"
+      "orjson:3.13.0-${TAG_SUFFIX}"
+      "apache-beam:2.78.0-${TAG_SUFFIX}"
       "array-record:${ARRAY_RECORD_VERSION}-${TAG_SUFFIX}"
     )
     WAVE2_IMAGES=(

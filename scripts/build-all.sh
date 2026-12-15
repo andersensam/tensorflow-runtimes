@@ -339,6 +339,15 @@ case "${PYTHON_VERSION}" in
     add_step "mlcroissant" "wave1" \
       "mlcroissant/1.1.1/${ARCH_DIR}/ubuntu20.04/mlcroissant-1.1.1-ubuntu20.04-py3.15.Dockerfile" \
       "mlcroissant:1.1.1-${TAG_SUFFIX}"
+    add_step "jsonpath-rw" "wave1" \
+      "jsonpath-rw/1.4.0/${ARCH_DIR}/ubuntu20.04/jsonpath-rw-1.4.0-ubuntu20.04-py3.15.Dockerfile" \
+      "jsonpath-rw:1.4.0-${TAG_SUFFIX}"
+    add_step "orjson" "wave1" \
+      "orjson/3.13.0/${ARCH_DIR}/ubuntu20.04/orjson-3.13.0-ubuntu20.04-py3.15.Dockerfile" \
+      "orjson:3.13.0-${TAG_SUFFIX}"
+    add_step "apache-beam" "wave1" \
+      "apache-beam/2.78.0/${ARCH_DIR}/ubuntu20.04/apache-beam-2.78.0-ubuntu20.04-py3.15.Dockerfile" \
+      "apache-beam:2.78.0-${TAG_SUFFIX}"
     add_step "array-record" "wave1" \
       "array-record/${ARRAY_RECORD_VERSION}/${ARCH_DIR}/ubuntu20.04/array-record-${ARRAY_RECORD_VERSION}-ubuntu20.04-py3.15.Dockerfile" \
       "array-record:${ARRAY_RECORD_VERSION}-${TAG_SUFFIX}"
