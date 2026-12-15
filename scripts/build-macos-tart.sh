@@ -9,7 +9,7 @@
 #   - Automatically destroys the ephemeral Tart VM on exit (unless --keep-vm is passed)
 #
 # Prerequisites (Apple Silicon Mac, macOS 13+):
-#   brew install openai/tools/tart
+#   brew install cirruslabs/cli/tart
 #
 # Usage:
 #   scripts/build-macos-tart.sh [options]
@@ -43,6 +43,7 @@
 #   --auto-lockfile-hashes         Auto-compute EXTRA_LOCKFILE_HASHES from wheels in --wheels-dir
 #                                  using scripts/add_wheel_hashes.py before Wave 2 & Wave 3
 #   --tf-wheel-url <url>           Override TF wheel URL for tensorflow-io (if not in --wheels-dir)
+#   --array-record-wheel-url <url> Override array_record wheel URL for grain (if not in --wheels-dir)
 #
 # Rebuild / logging controls:
 #   --rebuild                      Force rebuild of all selected targets even if wheel exists
@@ -80,6 +81,7 @@ BAZEL_BUILD_NUMBER="${BAZEL_BUILD_NUMBER:-}"
 EXTRA_LOCKFILE_HASHES="${EXTRA_LOCKFILE_HASHES:-}"
 AUTO_LOCKFILE_HASHES=0
 TF_WHEEL_URL="${TF_WHEEL_URL:-}"
+ARRAY_RECORD_WHEEL_URL="${ARRAY_RECORD_WHEEL_URL:-}"
 
 REBUILD_ALL=0
 REBUILD_TARGETS_CSV=""
@@ -88,7 +90,7 @@ SAVE_LOGS=1
 DRY_RUN=0
 
 usage() {
-  sed -n '2,52p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,54p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -114,6 +116,7 @@ while [[ $# -gt 0 ]]; do
     --extra-lockfile-hashes) EXTRA_LOCKFILE_HASHES="${2:-}"; shift 2 ;;
     --auto-lockfile-hashes) AUTO_LOCKFILE_HASHES=1; shift ;;
     --tf-wheel-url) TF_WHEEL_URL="${2:-}"; shift 2 ;;
+    --array-record-wheel-url) ARRAY_RECORD_WHEEL_URL="${2:-}"; shift 2 ;;
     --rebuild) REBUILD_ALL=1; shift ;;
     --rebuild-targets) REBUILD_TARGETS_CSV="${2:-}"; shift 2 ;;
     --log-dir) LOG_DIR="${2:-}"; shift 2 ;;
@@ -219,7 +222,7 @@ if [[ "${DRY_RUN}" -eq 0 ]]; then
     exit 1
   fi
   if [[ "${LOCAL_MODE}" -eq 0 ]] && ! command -v tart >/dev/null 2>&1; then
-    echo "Error: 'tart' CLI not found. Install with: brew install openai/tools/tart" >&2
+    echo "Error: 'tart' CLI not found. Install with: brew install cirruslabs/cli/tart" >&2
     exit 1
   fi
 fi
@@ -458,6 +461,7 @@ for entry in "${SELECTED_STEPS[@]}"; do
     "BAZEL_BUILD_NUMBER=${BAZEL_BUILD_NUMBER}"
     "EXTRA_LOCKFILE_HASHES=${STEP_LOCKFILE_HASHES}"
     "TF_WHEEL_URL=${TF_WHEEL_URL}"
+    "ARRAY_RECORD_WHEEL_URL=${ARRAY_RECORD_WHEEL_URL}"
   )
 
   if [[ "${LOCAL_MODE}" -eq 0 ]]; then
@@ -484,9 +488,17 @@ for entry in "${SELECTED_STEPS[@]}"; do
       log_line "!!! FAILED ${name} (exit ${rc}) after ${elapsed}s — full log: ${target_log}"
       exit "${rc}"
     fi
+    if ! wheel_exists "${whl_glob}"; then
+      log_line "!!! FAILED ${name}: command exited 0 after ${elapsed}s, but no wheel matching '${whl_glob}' was exported to ${WHEELS_DIR} — check ${target_log}"
+      exit 1
+    fi
     log_line "    Completed ${name} in ${elapsed}s"
   else
     "${exec_cmd[@]}"
+    if ! wheel_exists "${whl_glob}"; then
+      log_line "!!! FAILED ${name}: command exited 0, but no wheel matching '${whl_glob}' was exported to ${WHEELS_DIR}"
+      exit 1
+    fi
   fi
   BUILT_COUNT=$((BUILT_COUNT + 1))
 done

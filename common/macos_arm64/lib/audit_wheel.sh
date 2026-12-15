@@ -83,9 +83,11 @@ if [[ "${DO_DELOCATE}" -eq 1 ]]; then
     --require-archs arm64
     --check-archs
   )
-  for ex in "${EXCLUDES[@]}"; do
-    deloc_args+=(--exclude "${ex}")
-  done
+  if [[ ${#EXCLUDES[@]} -gt 0 ]]; then
+    for ex in "${EXCLUDES[@]}"; do
+      deloc_args+=(--exclude "${ex}")
+    done
+  fi
   deloc_args+=("${WHEEL_IN}")
 
   echo ">>> Running delocate-wheel on $(basename "${WHEEL_IN}")"
@@ -104,7 +106,11 @@ if [[ "${PURE_PYTHON}" -eq 0 ]]; then
   mkdir -p "${TMP_AUDIT}/unpacked"
   "${PYTHON_BIN:-python3}" -m zipfile -e "${WORK_WHL}" "${TMP_AUDIT}/unpacked"
 
-  "${PYTHON_BIN:-python3}" - "${TMP_AUDIT}/unpacked" "${MAX_MINOS}" "${EXCLUDES[*]:-}" <<'PYEOF'
+  EXCLUDES_STR=""
+  if [[ ${#EXCLUDES[@]} -gt 0 ]]; then
+    EXCLUDES_STR="${EXCLUDES[*]}"
+  fi
+  "${PYTHON_BIN:-python3}" - "${TMP_AUDIT}/unpacked" "${MAX_MINOS}" "${EXCLUDES_STR}" <<'PYEOF'
 import os
 import re
 import subprocess
@@ -143,11 +149,18 @@ for p in macho_files:
     if "arm64" not in archs:
         errors.append(f"{rel}: missing arm64 architecture (found: {archs})")
 
-    # Linked dylib check (ban Homebrew, /usr/local, /Users, /tmp, /var)
+    # Linked dylib check (ban Homebrew, /usr/local, /Users, /tmp, /var).
+    # Skip the binary's own LC_ID_DYLIB install name (e.g. /DLC/... set by delocate).
+    self_id_lines = [
+        l.strip()
+        for l in run(["otool", "-D", str(p)]).stdout.splitlines()[1:]
+        if l.strip()
+    ]
+    self_id = self_id_lines[0] if self_id_lines else ""
     ot = run(["otool", "-L", str(p)]).stdout.splitlines()[1:]
     for line in ot:
         dep = line.strip().split(" (compatibility")[0].strip()
-        if not dep:
+        if not dep or dep == self_id:
             continue
         if any(dep.endswith(ex) for ex in excluded_names):
             continue

@@ -25,6 +25,7 @@
 #   --bazel-build-number <val>     Passed as --build-arg BAZEL_BUILD_NUMBER=<val> (or env BAZEL_BUILD_NUMBER)
 #   --extra-lockfile-hashes <val>  Passed as --build-arg EXTRA_LOCKFILE_HASHES=<val> (or env EXTRA_LOCKFILE_HASHES)
 #   --tf-wheel-url <url>           Passed as --build-arg TF_WHEEL_URL=<url> (or env TF_WHEEL_URL)
+#   --array-record-wheel-url <url> Passed as --build-arg ARRAY_RECORD_WHEEL_URL=<url> (or env ARRAY_RECORD_WHEEL_URL)
 #
 # Rebuild / cache / logging controls:
 #   --rebuild                      Force rebuild of all selected targets even if image exists locally
@@ -62,6 +63,7 @@ GIT_BUILD_NUMBER="${GIT_BUILD_NUMBER:-}"
 BAZEL_BUILD_NUMBER="${BAZEL_BUILD_NUMBER:-}"
 EXTRA_LOCKFILE_HASHES="${EXTRA_LOCKFILE_HASHES:-}"
 TF_WHEEL_URL="${TF_WHEEL_URL:-}"
+ARRAY_RECORD_WHEEL_URL="${ARRAY_RECORD_WHEEL_URL:-}"
 
 REBUILD_ALL=0
 REBUILD_TARGETS_CSV=""
@@ -129,6 +131,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --tf-wheel-url)
       TF_WHEEL_URL="${2:-}"
+      shift 2
+      ;;
+    --array-record-wheel-url)
+      ARRAY_RECORD_WHEEL_URL="${2:-}"
       shift 2
       ;;
     --rebuild)
@@ -560,6 +566,9 @@ for entry in "${SELECTED_STEPS[@]}"; do
   fi
   if [[ -n "${TF_WHEEL_URL}" ]] && dockerfile_has_arg "${df_path}" "TF_WHEEL_URL"; then
     cmd+=(--build-arg "TF_WHEEL_URL=${TF_WHEEL_URL}")
+  fi
+  if [[ -n "${ARRAY_RECORD_WHEEL_URL}" ]] && dockerfile_has_arg "${df_path}" "ARRAY_RECORD_WHEEL_URL"; then
+    cmd+=(--build-arg "ARRAY_RECORD_WHEEL_URL=${ARRAY_RECORD_WHEEL_URL}")
   fi
 
   cmd+=("${ctx_dir}")

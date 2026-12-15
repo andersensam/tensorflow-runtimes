@@ -104,8 +104,9 @@ cd "${STAGE_DIR}"
 
 RAW_WHL="$(ls -1 dist/*.whl | head -n 1)"
 
-# Prefer local Wave-1 array_record wheel in WHEELS_OUT_DIR for full smoke test if present
-ARRAY_RECORD_WHL="$(ls -1 "${WHEELS_OUT_DIR}"/array_record-0.10.0-cp315-*arm64.whl 2>/dev/null | head -n 1 || true)"
+# Prefer local Wave-1 array_record wheel in WHEELS_OUT_DIR (or explicit ARRAY_RECORD_WHEEL_URL) for full smoke test
+LOCAL_ARRAY_RECORD_WHL="$(ls -1 "${WHEELS_OUT_DIR}"/array_record-0.10.0-cp315-*arm64.whl 2>/dev/null | head -n 1 || true)"
+ARRAY_RECORD_WHL="${LOCAL_ARRAY_RECORD_WHL:-${ARRAY_RECORD_WHEEL_URL:-}}"
 if [[ -n "${ARRAY_RECORD_WHL}" ]]; then
   "${REPO_ROOT}/common/macos_arm64/lib/audit_wheel.sh" \
     --wheel "${RAW_WHL}" \
