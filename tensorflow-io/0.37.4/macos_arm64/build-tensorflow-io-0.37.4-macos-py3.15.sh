@@ -99,6 +99,7 @@ for whl in dist/*.whl; do
   "${REPO_ROOT}/common/macos_arm64/lib/audit_wheel.sh" \
     --wheel "${whl}" \
     --out-dir "${WHEELS_OUT_DIR}" \
+    --no-delocate \
     --exclude-dylib "${TF_LIB_NAME}" \
     --exclude-dylib "libtensorflow_framework.dylib" \
     --exclude-dylib "libtensorflow_framework.so"

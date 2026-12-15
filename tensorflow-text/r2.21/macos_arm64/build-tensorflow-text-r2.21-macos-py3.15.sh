@@ -83,6 +83,7 @@ RAW_WHL="$(ls -1 "${BUILD_DIR}/dist/"*.whl | head -n 1)"
 "${REPO_ROOT}/common/macos_arm64/lib/audit_wheel.sh" \
   --wheel "${RAW_WHL}" \
   --out-dir "${WHEELS_OUT_DIR}" \
+  --no-delocate \
   --exclude-dylib "libtensorflow_framework.2.dylib" \
   --exclude-dylib "libtensorflow_framework.dylib" \
   --exclude-dylib "libtensorflow_framework.so"
