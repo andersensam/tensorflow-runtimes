@@ -10,7 +10,7 @@ WORKDIR /workspace
 # Enable busting the cache and forcing a git refresh and new bazel build
 ARG GIT_BUILD_NUMBER=0
 ARG TF_WHEEL_URL=""
-ARG H5PY_WHEEL_URL=""
+ARG H5PY_WHEEL_URL="https://github.com/Borklet-Labs/axlearn-wheels/releases/download/h5py-3.16.0/h5py-3.16.0-cp315-cp315-manylinux_2_31_x86_64.whl"
 
 # Compile with LLVM 22.1.7
 ENV CC=/opt/llvm/bin/clang CXX=/opt/llvm/bin/clang++

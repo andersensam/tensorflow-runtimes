@@ -64,8 +64,9 @@ wheel tags --platform-tag="${MACOS_PLAT_TAG}" --remove "${BUILD_DIR}/wheel_stage
 
 RAW_WHL="$(ls -1 "${BUILD_DIR}/wheel_stage/"*.whl | head -n 1)"
 
-# Prefer local Wave-1 h5py wheel if available so smoke test installs cleanly offline/before publish
-H5PY_WHL="$(ls -1 "${WHEELS_OUT_DIR}"/h5py-3.16.0-cp315-*arm64.whl 2>/dev/null | head -n 1 || true)"
+# Prefer local Wave-1 h5py wheel if available, falling back to the published cp315 release wheel
+LOCAL_H5PY_WHL="$(ls -1 "${WHEELS_OUT_DIR}"/h5py-3.16.0-cp315-*arm64.whl 2>/dev/null | head -n 1 || true)"
+H5PY_WHL="${LOCAL_H5PY_WHL:-${H5PY_WHEEL_URL:-https://github.com/Borklet-Labs/axlearn-wheels/releases/download/h5py-3.16.0/h5py-3.16.0-cp315-cp315-${MACOS_PLAT_TAG}.whl}}"
 AUDIT_ARGS=(
   --wheel "${RAW_WHL}"
   --out-dir "${WHEELS_OUT_DIR}"
