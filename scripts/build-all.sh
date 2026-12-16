@@ -348,6 +348,9 @@ case "${PYTHON_VERSION}" in
     add_step "apache-beam" "wave1" \
       "apache-beam/2.78.0/${ARCH_DIR}/ubuntu20.04/apache-beam-2.78.0-ubuntu20.04-py3.15.Dockerfile" \
       "apache-beam:2.78.0-${TAG_SUFFIX}"
+    add_step "pyiceberg" "wave1" \
+      "pyiceberg/0.11.1/${ARCH_DIR}/ubuntu20.04/pyiceberg-0.11.1-ubuntu20.04-py3.15.Dockerfile" \
+      "pyiceberg:0.11.1-${TAG_SUFFIX}"
     add_step "array-record" "wave1" \
       "array-record/${ARRAY_RECORD_VERSION}/${ARCH_DIR}/ubuntu20.04/array-record-${ARRAY_RECORD_VERSION}-ubuntu20.04-py3.15.Dockerfile" \
       "array-record:${ARRAY_RECORD_VERSION}-${TAG_SUFFIX}"

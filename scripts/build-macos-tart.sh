@@ -178,6 +178,7 @@ STEPS=(
   "mlcroissant|wave1|mlcroissant/1.1.1/macos_arm64/build-mlcroissant-1.1.1-macos-py3.15.sh|mlcroissant-1.1.1-*.whl"
   "jsonpath-rw|wave1|jsonpath-rw/1.4.0/macos_arm64/build-jsonpath-rw-1.4.0-macos-py3.15.sh|jsonpath_rw-1.4.0-*.whl"
   "apache-beam|wave1|apache-beam/2.78.0/macos_arm64/build-apache-beam-2.78.0-macos-py3.15.sh|apache_beam-2.78.0-cp315-*arm64.whl"
+  "pyiceberg|wave1|pyiceberg/0.11.1/macos_arm64/build-pyiceberg-0.11.1-macos-py3.15.sh|pyiceberg-0.11.1-cp315-*arm64.whl"
   "array-record|wave1|array-record/${ARRAY_RECORD_VERSION}/macos_arm64/build-array-record-${ARRAY_RECORD_VERSION}-macos-py3.15.sh|array_record-${ARRAY_RECORD_VERSION}-cp315-*arm64.whl"
   "grain|wave2|grain/0.2.14/macos_arm64/build-grain-0.2.14-macos-py3.15.sh|grain-0.2.14-cp315-*arm64.whl"
   "tensorflow|wave2|tensorflow/r2.21/macos_arm64/build-tensorflow-r2.21.0.3-macos-py3.15.sh|tensorflow-2.21.0.3-cp315-*arm64.whl"

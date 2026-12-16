@@ -95,7 +95,7 @@ docker build ${PLATFORM_FLAG} . -f llvm-22.1.7-ubuntu20.04-py3.15.Dockerfile -t 
 cd ../cuda-12.9-toolchain
 docker build ${PLATFORM_FLAG} . -f cuda-12.9-toolchain-ubuntu20.04-py3.15.Dockerfile -t cuda-12.9-toolchain:ubuntu20.04-py3.15${EXTRA_TAG}
 
-# 4. Wave 1: Build independent cp315 dependency wheels (h5py, dm-tree, blosc, editdistance, mlcroissant, jsonpath-rw, orjson, apache-beam, array-record)
+# 4. Wave 1: Build independent cp315 dependency wheels (h5py, dm-tree, blosc, editdistance, mlcroissant, jsonpath-rw, orjson, apache-beam, pyiceberg, array-record)
 cd ../../../../h5py/3.16.0/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f h5py-3.16.0-ubuntu20.04-py3.15.Dockerfile -t h5py:3.16.0-ubuntu20.04-py3.15${EXTRA_TAG}
 
@@ -119,6 +119,9 @@ docker build ${PLATFORM_FLAG} . -f orjson-3.13.0-ubuntu20.04-py3.15.Dockerfile -
 
 cd ../../../../apache-beam/2.78.0/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f apache-beam-2.78.0-ubuntu20.04-py3.15.Dockerfile -t apache-beam:2.78.0-ubuntu20.04-py3.15${EXTRA_TAG}
+
+cd ../../../../pyiceberg/0.11.1/linux_${ARCH}/ubuntu20.04
+docker build ${PLATFORM_FLAG} . -f pyiceberg-0.11.1-ubuntu20.04-py3.15.Dockerfile -t pyiceberg:0.11.1-ubuntu20.04-py3.15${EXTRA_TAG}
 
 cd ../../../../array-record/0.8.4.1/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f array-record-0.8.4.1-ubuntu20.04-py3.15.Dockerfile -t array-record:0.8.4.1-ubuntu20.04-py3.15${EXTRA_TAG}
@@ -219,7 +222,7 @@ mkdir -p "$(pwd)/wheels"
 docker run --rm -v "$(pwd)/wheels:/mnt" -it export /bin/bash
 ```
 
-Downstream packages (`editdistance/0.8.1`, `mlcroissant/1.1.1`, `jsonpath-rw/1.4.0`, `orjson/3.13.0`, `apache-beam/2.78.0`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.8.4.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
+Downstream packages (`editdistance/0.8.1`, `mlcroissant/1.1.1`, `jsonpath-rw/1.4.0`, `orjson/3.13.0`, `apache-beam/2.78.0`, `pyiceberg/0.11.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.8.4.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
 
 ## Python 3.15 `macos_arm64` Builds (Ephemeral Tart VM)
 
@@ -231,7 +234,7 @@ Each run clones a pinned public macOS OCI image (default `ghcr.io/cirruslabs/mac
 # Preview the macOS build plan (defaults to --array-record-version 0.8.4.1; pass 0.10.0 to select 0.10.0)
 ./scripts/build-macos-tart.sh --dry-run
 
-# Wave 1: build independent cp315 deps (h5py, dm-tree, blosc, editdistance, mlcroissant, jsonpath-rw, apache-beam, array-record)
+# Wave 1: build independent cp315 deps (h5py, dm-tree, blosc, editdistance, mlcroissant, jsonpath-rw, apache-beam, pyiceberg, array-record)
 ./scripts/build-macos-tart.sh --stage wave1 --memory 16384
 
 # Upload Wave 1 wheels and refresh gs://axlearn-wheels/py3.15/wheels.html, then update lockfile hashes:

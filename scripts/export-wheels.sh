@@ -172,6 +172,7 @@ case "${PYTHON_VERSION}" in
       "jsonpath-rw:1.4.0-${TAG_SUFFIX}"
       "orjson:3.13.0-${TAG_SUFFIX}"
       "apache-beam:2.78.0-${TAG_SUFFIX}"
+      "pyiceberg:0.11.1-${TAG_SUFFIX}"
       "array-record:${ARRAY_RECORD_VERSION}-${TAG_SUFFIX}"
     )
     WAVE2_IMAGES=(
