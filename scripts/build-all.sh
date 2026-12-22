@@ -14,8 +14,10 @@
 #   --cuda <12.9|12.8>             CUDA toolchain version (default: 12.9)
 #   --ubuntu <20.04|22.04>         Ubuntu base image version (default: 20.04)
 #   --tf-version <2.21|2.19>       TensorFlow series for py3.12 (default: 2.21)
-#   --array-record-version <0.8.4.1|0.10.0>
-#                                  ArrayRecord version for py3.15 (default: 0.8.4.1)
+#   --array-record-version <0.10.0|0.8.4.1>
+#                                  ArrayRecord version for py3.15 (default: 0.10.0; py3.12 uses 0.8.4.1)
+#   --grain-version <0.2.19|0.2.14>
+#                                  Grain version for py3.15 (default: 0.2.19)
 #   --stage <base|wave1|deps|wave2|wave3|all>
 #                                  Build up through this stage (default: all)
 #   --targets <csv>                Build only these targets (in canonical dependency order),
@@ -59,7 +61,8 @@ PYTHON_VERSION="3.15"
 CUDA_VERSION="12.9"
 UBUNTU_VERSION="20.04"
 TF_VERSION="2.21"
-ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-0.8.4.1}"
+ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-}"
+GRAIN_VERSION="${GRAIN_VERSION:-0.2.19}"
 STAGE="all"
 TARGETS_CSV=""
 SKIP_CSV=""
@@ -86,7 +89,7 @@ EXPORT_OUTPUT=""
 EXPORT_STRICT=0
 
 usage() {
-  sed -n '2,50p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,52p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -113,6 +116,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --array-record-version)
       ARRAY_RECORD_VERSION="${2:-}"
+      shift 2
+      ;;
+    --grain-version)
+      GRAIN_VERSION="${2:-}"
       shift 2
       ;;
     --stage)
@@ -257,10 +264,26 @@ case "${TF_VERSION}" in
     ;;
 esac
 
+if [[ -z "${ARRAY_RECORD_VERSION}" ]]; then
+  if [[ "${PYTHON_VERSION}" == "3.15" ]]; then
+    ARRAY_RECORD_VERSION="0.10.0"
+  else
+    ARRAY_RECORD_VERSION="0.8.4.1"
+  fi
+fi
+
 case "${ARRAY_RECORD_VERSION}" in
   0.8.4.1|0.10.0) ;;
   *)
-    echo "Error: --array-record-version must be '0.8.4.1' or '0.10.0' (got '${ARRAY_RECORD_VERSION}')" >&2
+    echo "Error: --array-record-version must be '0.10.0' or '0.8.4.1' (got '${ARRAY_RECORD_VERSION}')" >&2
+    exit 1
+    ;;
+esac
+
+case "${GRAIN_VERSION}" in
+  0.2.19|0.2.14) ;;
+  *)
+    echo "Error: --grain-version must be '0.2.19' or '0.2.14' (got '${GRAIN_VERSION}')" >&2
     exit 1
     ;;
 esac
@@ -357,8 +380,8 @@ case "${PYTHON_VERSION}" in
 
     # Wave 2: grain + TensorFlow 2.21
     add_step "grain" "wave2" \
-      "grain/0.2.14/${ARCH_DIR}/ubuntu20.04/grain-0.2.14-ubuntu20.04-py3.15.Dockerfile" \
-      "grain:0.2.14-${TAG_SUFFIX}"
+      "grain/${GRAIN_VERSION}/${ARCH_DIR}/ubuntu20.04/grain-${GRAIN_VERSION}-ubuntu20.04-py3.15.Dockerfile" \
+      "grain:${GRAIN_VERSION}-${TAG_SUFFIX}"
     add_step "tensorflow" "wave2" \
       "tensorflow/r2.21/${ARCH_DIR}/ubuntu20.04/tensorflow-r2.21.0.3-ubuntu20.04-py3.15.Dockerfile" \
       "tensorflow:r2.21.0.3-${TAG_SUFFIX}"
@@ -530,6 +553,7 @@ if [[ "${SAVE_LOGS}" -eq 1 && "${DRY_RUN}" -eq 0 ]]; then
     echo "ubuntu=${UBUNTU_VERSION}"
     echo "tf_version=${TF_VERSION}"
     echo "array_record_version=${ARRAY_RECORD_VERSION}"
+    echo "grain_version=${GRAIN_VERSION}"
     echo "wheels_index_url=${WHEELS_INDEX_URL}"
     echo "stage=${STAGE}"
     echo "git_build_number=${GIT_BUILD_NUMBER}"
@@ -545,7 +569,7 @@ log_line() {
   fi
 }
 
-log_line "=== Build Plan (arch=${ARCH}, python=${PYTHON_VERSION}, cuda=${CUDA_VERSION}, ubuntu=${UBUNTU_VERSION}, array-record=${ARRAY_RECORD_VERSION}, stage=${STAGE}) ==="
+log_line "=== Build Plan (arch=${ARCH}, python=${PYTHON_VERSION}, cuda=${CUDA_VERSION}, ubuntu=${UBUNTU_VERSION}, array-record=${ARRAY_RECORD_VERSION}, grain=${GRAIN_VERSION}, stage=${STAGE}) ==="
 if [[ -n "${LOG_DIR}" && "${SAVE_LOGS}" -eq 1 && "${DRY_RUN}" -eq 0 ]]; then
   log_line "Logs directory: ${LOG_DIR}"
 fi
@@ -692,6 +716,7 @@ if [[ "${RUN_EXPORT}" -eq 1 ]]; then
     --ubuntu "${UBUNTU_VERSION}"
     --tf-version "${TF_VERSION}"
     --array-record-version "${ARRAY_RECORD_VERSION}"
+    --grain-version "${GRAIN_VERSION}"
     --tag "${EXPORT_TAG}"
   )
   if [[ "${STAGE}" == "wave1" || "${STAGE}" == "deps" ]]; then

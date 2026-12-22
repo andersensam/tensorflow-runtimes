@@ -30,8 +30,10 @@
 #                                  Build up through this stage (default: all)
 #   --targets <csv>                Build only these targets in dependency order
 #   --skip <csv>                   Skip specific target names (comma-separated)
-#   --array-record-version <0.8.4.1|0.10.0>
-#                                  ArrayRecord version to build (default: 0.8.4.1)
+#   --array-record-version <0.10.0|0.8.4.1>
+#                                  ArrayRecord version to build (default: 0.10.0)
+#   --grain-version <0.2.19|0.2.14>
+#                                  Grain version to build (default: 0.2.19)
 #   --deployment-target <ver>      MACOSX_DEPLOYMENT_TARGET (default: 12.0)
 #   --xcode-version <ver>          Pin Xcode version inside guest (e.g. 16.3)
 #   --wheels-dir <dir>             Host output dir for built wheels (default: <repo>/wheels-macos-arm64)
@@ -74,7 +76,8 @@ LOCAL_MODE=0
 STAGE="all"
 TARGETS_CSV=""
 SKIP_CSV=""
-ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-0.8.4.1}"
+ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-0.10.0}"
+GRAIN_VERSION="${GRAIN_VERSION:-0.2.19}"
 DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-12.0}"
 XCODE_VERSION="${XCODE_VERSION:-}"
 WHEELS_DIR="${REPO_ROOT}/wheels-macos-arm64"
@@ -96,7 +99,7 @@ SAVE_LOGS=1
 DRY_RUN=0
 
 usage() {
-  sed -n '2,58p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,60p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -113,6 +116,7 @@ while [[ $# -gt 0 ]]; do
     --targets) TARGETS_CSV="${2:-}"; shift 2 ;;
     --skip) SKIP_CSV="${2:-}"; shift 2 ;;
     --array-record-version) ARRAY_RECORD_VERSION="${2:-}"; shift 2 ;;
+    --grain-version) GRAIN_VERSION="${2:-}"; shift 2 ;;
     --deployment-target) DEPLOYMENT_TARGET="${2:-}"; shift 2 ;;
     --xcode-version) XCODE_VERSION="${2:-}"; shift 2 ;;
     --wheels-dir) WHEELS_DIR="${2:-}"; shift 2 ;;
@@ -150,7 +154,15 @@ esac
 case "${ARRAY_RECORD_VERSION}" in
   0.8.4.1|0.10.0) ;;
   *)
-    echo "Error: --array-record-version must be '0.8.4.1' or '0.10.0' (got '${ARRAY_RECORD_VERSION}')" >&2
+    echo "Error: --array-record-version must be '0.10.0' or '0.8.4.1' (got '${ARRAY_RECORD_VERSION}')" >&2
+    exit 1
+    ;;
+esac
+
+case "${GRAIN_VERSION}" in
+  0.2.19|0.2.14) ;;
+  *)
+    echo "Error: --grain-version must be '0.2.19' or '0.2.14' (got '${GRAIN_VERSION}')" >&2
     exit 1
     ;;
 esac
@@ -180,7 +192,7 @@ STEPS=(
   "apache-beam|wave1|apache-beam/2.78.0/macos_arm64/build-apache-beam-2.78.0-macos-py3.15.sh|apache_beam-2.78.0-cp315-*arm64.whl"
   "pyiceberg|wave1|pyiceberg/0.11.1/macos_arm64/build-pyiceberg-0.11.1-macos-py3.15.sh|pyiceberg-0.11.1-cp315-*arm64.whl"
   "array-record|wave1|array-record/${ARRAY_RECORD_VERSION}/macos_arm64/build-array-record-${ARRAY_RECORD_VERSION}-macos-py3.15.sh|array_record-${ARRAY_RECORD_VERSION}-cp315-*arm64.whl"
-  "grain|wave2|grain/0.2.14/macos_arm64/build-grain-0.2.14-macos-py3.15.sh|grain-0.2.14-cp315-*arm64.whl"
+  "grain|wave2|grain/${GRAIN_VERSION}/macos_arm64/build-grain-${GRAIN_VERSION}-macos-py3.15.sh|grain-${GRAIN_VERSION}-cp315-*arm64.whl"
   "tensorflow|wave2|tensorflow/r2.21/macos_arm64/build-tensorflow-r2.21.0.3-macos-py3.15.sh|tensorflow-2.21.0.3-cp315-*arm64.whl"
   "tensorflow-io|wave3|tensorflow-io/0.37.4/macos_arm64/build-tensorflow-io-0.37.4-macos-py3.15.sh|tensorflow_io-0.37.4-cp315-*arm64.whl"
   "tensorflow-text|wave3|tensorflow-text/r2.21/macos_arm64/build-tensorflow-text-r2.21-macos-py3.15.sh|tensorflow_text-2.21.*-cp315-*arm64.whl"
@@ -271,6 +283,7 @@ if [[ "${SAVE_LOGS}" -eq 1 && "${DRY_RUN}" -eq 0 ]]; then
     echo "xcode_version=${XCODE_VERSION}"
     echo "stage=${STAGE}"
     echo "array_record_version=${ARRAY_RECORD_VERSION}"
+    echo "grain_version=${GRAIN_VERSION}"
     echo "wheels_index_url=${WHEELS_INDEX_URL}"
     echo "wheels_dir=${WHEELS_DIR}"
     echo "git_build_number=${GIT_BUILD_NUMBER}"
@@ -285,7 +298,7 @@ log_line() {
   fi
 }
 
-log_line "=== macOS ARM64 Python 3.15 Build Plan (mode=$([[ "${LOCAL_MODE}" -eq 1 ]] && echo local || echo tart), stage=${STAGE}, array-record=${ARRAY_RECORD_VERSION}, target=macosx_${DEPLOYMENT_TARGET//./_}_arm64) ==="
+log_line "=== macOS ARM64 Python 3.15 Build Plan (mode=$([[ "${LOCAL_MODE}" -eq 1 ]] && echo local || echo tart), stage=${STAGE}, array-record=${ARRAY_RECORD_VERSION}, grain=${GRAIN_VERSION}, target=macosx_${DEPLOYMENT_TARGET//./_}_arm64) ==="
 if [[ "${LOCAL_MODE}" -eq 0 ]]; then
   log_line "Tart VM image : ${VM_IMAGE} (cpu=${VM_CPU}, memory=${VM_MEMORY}MB, disk=${VM_DISK_SIZE}GB)"
 fi

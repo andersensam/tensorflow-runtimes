@@ -15,8 +15,10 @@
 #   --cuda <12.9|12.8>          CUDA toolchain version (default: 12.9)
 #   --ubuntu <20.04|22.04>      Ubuntu base version (default: 20.04)
 #   --tf-version <2.21|2.19>    TensorFlow series for py3.12 (default: 2.21)
-#   --array-record-version <0.8.4.1|0.10.0>
-#                               ArrayRecord version for py3.15 (default: 0.8.4.1)
+#   --array-record-version <0.10.0|0.8.4.1>
+#                               ArrayRecord version for py3.15 (default: 0.10.0; py3.12 uses 0.8.4.1)
+#   --grain-version <0.2.19|0.2.14>
+#                               Grain version for py3.15 (default: 0.2.19)
 #   --wave <1|2|3|all>          Which wave of package images to inspect (default: all)
 #   --tag <name[:tag]>          Runnable export image tag (default: export)
 #   --scratch-tag <name[:tag]>  Pure scratch image tag (default: auto-derived)
@@ -32,7 +34,8 @@ PYTHON_VERSION="3.15"
 CUDA_VERSION="12.9"
 UBUNTU_VERSION="20.04"
 TF_VERSION="2.21"
-ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-0.8.4.1}"
+ARRAY_RECORD_VERSION="${ARRAY_RECORD_VERSION:-}"
+GRAIN_VERSION="${GRAIN_VERSION:-0.2.19}"
 WAVE="all"
 EXPORT_TAG="export"
 SCRATCH_TAG=""
@@ -41,7 +44,7 @@ OUTPUT_DIR=""
 STRICT=0
 
 usage() {
-  sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [[ $# -gt 0 ]]; do
@@ -68,6 +71,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --array-record-version)
       ARRAY_RECORD_VERSION="${2:-}"
+      shift 2
+      ;;
+    --grain-version)
+      GRAIN_VERSION="${2:-}"
       shift 2
       ;;
     --wave)
@@ -140,10 +147,26 @@ case "${UBUNTU_VERSION}" in
     ;;
 esac
 
+if [[ -z "${ARRAY_RECORD_VERSION}" ]]; then
+  if [[ "${PYTHON_VERSION}" == "3.15" ]]; then
+    ARRAY_RECORD_VERSION="0.10.0"
+  else
+    ARRAY_RECORD_VERSION="0.8.4.1"
+  fi
+fi
+
 case "${ARRAY_RECORD_VERSION}" in
   0.8.4.1|0.10.0) ;;
   *)
-    echo "Error: --array-record-version must be '0.8.4.1' or '0.10.0' (got '${ARRAY_RECORD_VERSION}')" >&2
+    echo "Error: --array-record-version must be '0.10.0' or '0.8.4.1' (got '${ARRAY_RECORD_VERSION}')" >&2
+    exit 1
+    ;;
+esac
+
+case "${GRAIN_VERSION}" in
+  0.2.19|0.2.14) ;;
+  *)
+    echo "Error: --grain-version must be '0.2.19' or '0.2.14' (got '${GRAIN_VERSION}')" >&2
     exit 1
     ;;
 esac
@@ -176,7 +199,7 @@ case "${PYTHON_VERSION}" in
       "array-record:${ARRAY_RECORD_VERSION}-${TAG_SUFFIX}"
     )
     WAVE2_IMAGES=(
-      "grain:0.2.14-${TAG_SUFFIX}"
+      "grain:${GRAIN_VERSION}-${TAG_SUFFIX}"
       "tensorflow:r2.21.0.3-${TAG_SUFFIX}"
     )
     WAVE3_IMAGES=(

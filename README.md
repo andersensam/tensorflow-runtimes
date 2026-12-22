@@ -123,14 +123,15 @@ docker build ${PLATFORM_FLAG} . -f apache-beam-2.78.0-ubuntu20.04-py3.15.Dockerf
 cd ../../../../pyiceberg/0.11.1/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f pyiceberg-0.11.1-ubuntu20.04-py3.15.Dockerfile -t pyiceberg:0.11.1-ubuntu20.04-py3.15${EXTRA_TAG}
 
-cd ../../../../array-record/0.8.4.1/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f array-record-0.8.4.1-ubuntu20.04-py3.15.Dockerfile -t array-record:0.8.4.1-ubuntu20.04-py3.15${EXTRA_TAG}
-# (Or build array-record 0.10.0 from array-record/0.10.0/linux_${ARCH}/ubuntu20.04)
+cd ../../../../array-record/0.10.0/linux_${ARCH}/ubuntu20.04
+docker build ${PLATFORM_FLAG} . -f array-record-0.10.0-ubuntu20.04-py3.15.Dockerfile -t array-record:0.10.0-ubuntu20.04-py3.15${EXTRA_TAG}
+# (Or build array-record 0.8.4.1 from array-record/0.8.4.1/linux_${ARCH}/ubuntu20.04)
 
 # 5. Wave 2: Publish Wave 1 wheels to py3.15/wheels.html, update lockfile hashes, then build grain + TensorFlow 2.21
 # (On a new arch such as linux_arm64, append Wave 1 wheel hashes to grain & tensorflow lockfiles first — see below.)
-cd ../../../../grain/0.2.14/linux_${ARCH}/ubuntu20.04
-docker build ${PLATFORM_FLAG} . -f grain-0.2.14-ubuntu20.04-py3.15.Dockerfile -t grain:0.2.14-ubuntu20.04-py3.15${EXTRA_TAG}
+cd ../../../../grain/0.2.19/linux_${ARCH}/ubuntu20.04
+docker build ${PLATFORM_FLAG} . -f grain-0.2.19-ubuntu20.04-py3.15.Dockerfile -t grain:0.2.19-ubuntu20.04-py3.15${EXTRA_TAG}
+# (Or build grain 0.2.14 from grain/0.2.14/linux_${ARCH}/ubuntu20.04)
 
 cd ../../../../tensorflow/r2.21/linux_${ARCH}/ubuntu20.04
 docker build ${PLATFORM_FLAG} . -f tensorflow-r2.21.0.3-ubuntu20.04-py3.15.Dockerfile -t tensorflow:r2.21.0.3-ubuntu20.04-py3.15${EXTRA_TAG} --build-arg GIT_BUILD_NUMBER=20261214
@@ -154,7 +155,7 @@ Use `scripts/add_wheel_hashes.py` between waves to update all three lockfiles cl
 # 1) Upload Wave 1 wheels and refresh gs://axlearn-wheels/py3.15/wheels.html
 # 2) Append their SHA256 hashes to grain, tensorflow, and text lockfiles:
 python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave1-wheels --repos-root /path/to/repos
-# 3) Commit and push grain (0.2.14) and tensorflow (r2.21), then build Wave 2 (grain, tensorflow).
+# 3) Commit and push grain (0.2.19) and tensorflow (r2.21), then build Wave 2 (grain, tensorflow).
 #    (Alternatively, for a one-off build before pushing, pass:
 #     --build-arg EXTRA_LOCKFILE_HASHES="$(python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave1-wheels --print-build-arg)")
 
@@ -171,11 +172,11 @@ python3 scripts/add_wheel_hashes.py --wheels-dir /path/to/wave2-wheels --repos-r
 To build the stack in dependency order (`python` -> `llvm` -> `cuda` -> deps -> `tensorflow` -> downstream) on a fresh or existing host without rebuilding images that already exist locally, use `scripts/build-all.sh` (or the `x86_64` / `arm64` wrappers):
 
 ```shell
-# Preview the exact build plan for a host (defaults: --python 3.15 --cuda 12.9 --ubuntu 20.04 --array-record-version 0.8.4.1)
+# Preview the exact build plan for a host (defaults: --python 3.15 --cuda 12.9 --ubuntu 20.04 --array-record-version 0.10.0 --grain-version 0.2.19)
 ./scripts/build-all-arm64.sh --dry-run
 
-# Build with array-record 0.10.0 instead of 0.8.4.1
-./scripts/build-all-x86_64.sh --array-record-version 0.10.0 --targets array-record --dry-run
+# Build with older array-record 0.8.4.1 / grain 0.2.14 instead of defaults
+./scripts/build-all-x86_64.sh --array-record-version 0.8.4.1 --grain-version 0.2.14 --targets array-record,grain --dry-run
 
 # Fresh host: build base toolchains + Wave 1 deps, then export them for upload
 ./scripts/build-all-arm64.sh --stage wave1 --git-build-number 20261214 --export
@@ -222,7 +223,7 @@ mkdir -p "$(pwd)/wheels"
 docker run --rm -v "$(pwd)/wheels:/mnt" -it export /bin/bash
 ```
 
-Downstream packages (`editdistance/0.8.1`, `mlcroissant/1.1.1`, `jsonpath-rw/1.4.0`, `orjson/3.13.0`, `apache-beam/2.78.0`, `pyiceberg/0.11.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.8.4.1`, `array-record/0.10.0`, and `grain/0.2.14`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
+Downstream packages (`editdistance/0.8.1`, `mlcroissant/1.1.1`, `jsonpath-rw/1.4.0`, `orjson/3.13.0`, `apache-beam/2.78.0`, `pyiceberg/0.11.1`, `tensorflow-io/0.37.4`, `tensorflow-text/r2.21`, `tensorflow-metadata/1.19.0.1`, `array-record/0.8.4.1`, `array-record/0.10.0`, `grain/0.2.14`, and `grain/0.2.19`) each have matching `*-ubuntu20.04-py3.15.Dockerfile` files under `linux_x86_64/ubuntu20.04/` and `linux_arm64/ubuntu20.04/`.
 
 ## Python 3.15 `macos_arm64` Builds (Ephemeral Tart VM)
 
@@ -231,7 +232,7 @@ To build reproducible `macosx_12_0_arm64` Python 3.15 wheels without host macOS 
 Each run clones a pinned public macOS OCI image (default `ghcr.io/cirruslabs/macos-sequoia-xcode:16.3`), isolates `PATH` and `DEVELOPER_DIR`, installs standalone Python 3.15.3 via `uv` (`python-build-standalone`), repairs and audits every wheel (`delocate-wheel`, `otool -L` Homebrew/local ban, `vtool` `minos <= 12.0`, `codesign --verify`, and a clean-venv smoke test), copies the verified wheels out to `wheels-macos-arm64/`, and destroys the VM on exit.
 
 ```shell
-# Preview the macOS build plan (defaults to --array-record-version 0.8.4.1; pass 0.10.0 to select 0.10.0)
+# Preview the macOS build plan (defaults to --array-record-version 0.10.0 --grain-version 0.2.19)
 ./scripts/build-macos-tart.sh --dry-run
 
 # Wave 1: build independent cp315 deps (h5py, dm-tree, blosc, editdistance, mlcroissant, jsonpath-rw, apache-beam, pyiceberg, array-record)
